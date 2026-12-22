@@ -38,8 +38,7 @@ class OfflineInterceptor : Interceptor {
 
         // Il ping serve proprio a sapere se il server c'e': mai dalla cache
         if (endpoint == "ping") {
-            val request = chain.request().newBuilder().cacheControl(CacheControl.FORCE_NETWORK).build()
-            return chain.proceed(request).also { if (!isServerDown(it)) ServerStatus.markReachable() }
+            return ping(chain, chain.request())
         }
 
         val readOnly = endpoint.startsWith("get") || endpoint.startsWith("search")
@@ -50,7 +49,9 @@ class OfflineInterceptor : Interceptor {
         }
 
         // Con una libreria sul telefono non ha senso aspettare a lungo una connessione
-        val network = if (readOnly) chain.withConnectTimeout(5, TimeUnit.SECONDS) else chain
+        var network = if (readOnly) chain.withConnectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS) else chain
+        // Il server era giu': questa richiesta serve a capire se e' tornato, deve finire in fretta
+        if (readOnly && ServerStatus.isUnreachable()) network = network.withReadTimeout(PING_TIMEOUT_S, TimeUnit.SECONDS)
 
         val failure: IOException = try {
             return onAnswer(network.proceed(request), chain, endpoint)
@@ -69,12 +70,28 @@ class OfflineInterceptor : Interceptor {
                 if (chain.call().isCanceled()) throw e
                 if (isConnectionFailure(e)) ServerStatus.markUnreachable()
             }
-        } else if (isConnectionFailure(failure)) {
+        } else if (isConnectionFailure(failure) || (failure is SocketTimeoutException && !answersPing(chain, request))) {
             ServerStatus.markUnreachable()
         }
 
         if (!readOnly) throw failure
         return fromPhone(chain, request, endpoint) ?: throw failure
+    }
+
+    private fun ping(chain: Interceptor.Chain, request: Request): Response = chain
+        .withConnectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS)
+        .withReadTimeout(PING_TIMEOUT_S, TimeUnit.SECONDS)
+        .proceed(request.newBuilder().cacheControl(CacheControl.FORCE_NETWORK).build())
+        .also { if (!isServerDown(it)) ServerStatus.markReachable() }
+
+    /** Distingue una richiesta lenta da un server bloccato, che accetta la connessione e poi tace. */
+    private fun answersPing(chain: Interceptor.Chain, request: Request): Boolean {
+        val url = request.url.newBuilder().setPathSegment(request.url.pathSize - 1, "ping").build()
+        return try {
+            ping(chain, request.newBuilder().url(url).build()).use { !isServerDown(it) }
+        } catch (e: IOException) {
+            false
+        }
     }
 
     /** Un proxy davanti al server spento risponde comunque, con un errore 5xx. */
@@ -182,6 +199,8 @@ class OfflineInterceptor : Interceptor {
 
     companion object {
         private const val NOT_IN_CACHE = 504
+        private const val CONNECT_TIMEOUT_S = 5
+        private const val PING_TIMEOUT_S = 8
 
         // Stesso formato data di RetrofitClient, che rilegge queste risposte
         private val gson: Gson = GsonBuilder().setDateFormat("yyyy-MM-dd'T'HH:mm:ss").create()

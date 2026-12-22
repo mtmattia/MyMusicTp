@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.core.splashscreen.SplashScreen;
+import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.Player;
@@ -507,7 +508,33 @@ public class MainActivity extends BaseActivity {
         ServerStatus.getUnreachable().observe(this, unreachable -> {
             updateOfflineBanner();
             scheduleServerRetry();
+            RetrofitClient.onServerStatus(unreachable);
+            if (wasUnreachable && !unreachable) reloadOpenPage();
+            wasUnreachable = unreachable;
         });
+    }
+
+    private boolean wasUnreachable = false;
+
+    /**
+     * Album, artisti, playlist ed elenchi si caricano alla creazione della vista: la si ricrea per
+     * sostituire i soli brani scaricati con il contenuto completo. Home e Libreria fanno da sole.
+     */
+    private void reloadOpenPage() {
+        if (navController == null || navController.getCurrentDestination() == null) return;
+
+        int id = navController.getCurrentDestination().getId();
+        if (id != R.id.albumPageFragment && id != R.id.artistPageFragment && id != R.id.playlistPageFragment
+                && id != R.id.songListPageFragment && id != R.id.albumListPageFragment && id != R.id.artistListPageFragment
+                && id != R.id.albumCatalogueFragment && id != R.id.artistCatalogueFragment
+                && id != R.id.genreCatalogueFragment && id != R.id.playlistCatalogueFragment) return;
+
+        FragmentManager pages = navHostFragment.getChildFragmentManager();
+        Fragment page = pages.getPrimaryNavigationFragment();
+        if (page == null || pages.isStateSaved()) return;
+
+        pages.beginTransaction().detach(page).commitNow();
+        pages.beginTransaction().attach(page).commitNow();
     }
 
     private void updateOfflineBanner() {
@@ -596,6 +623,9 @@ public class MainActivity extends BaseActivity {
                 return;
             }
 
+            // Nessun indirizzo risponde: si mostrano subito i download, intanto si riprova
+            ServerStatus.markUnreachable();
+
             if (round + 1 < PING_RETRY_DELAYS_MS.length) {
                 RetrofitClient.evictConnections();
                 pingRetryHandler.postDelayed(() -> attemptPing(round + 1, false, warnUser), PING_RETRY_DELAYS_MS[round + 1]);
@@ -603,7 +633,6 @@ public class MainActivity extends BaseActivity {
             }
 
             pingInProgress = false;
-            ServerStatus.markUnreachable();
             // Con dei download l'app resta usabile: basta l'avviso in basso
             if (warnUser && connected && !hasDownloads && Preferences.showServerUnreachableDialog() && !getSupportFragmentManager().isStateSaved()) {
                 ServerUnreachableDialog dialog = new ServerUnreachableDialog();

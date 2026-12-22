@@ -31,6 +31,15 @@ class RetrofitClient(subsonic: Subsonic) {
         val okHttpClient: OkHttpClient by lazy { buildOkHttpClient() }
 
         /**
+         * Le richieste rimaste appese a un server bloccato occupano i 5 posti per host: senza
+         * altri posti, quelle a cui risponde il telefono resterebbero in coda dietro di loro.
+         */
+        @JvmStatic
+        fun onServerStatus(unreachable: Boolean) {
+            okHttpClient.dispatcher.maxRequestsPerHost = if (unreachable) 32 else 5
+        }
+
+        /**
          * Drops pooled connections. Call it when the network changes: sockets opened on the
          * previous network are dead and requests on them hang until the timeout fires.
          */

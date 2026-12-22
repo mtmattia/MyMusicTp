@@ -27,9 +27,7 @@ public class PlaylistCatalogueViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<Playlist>> getPlaylistList(LifecycleOwner owner) {
-        if (playlistList.getValue() == null) {
-            playlistRepository.getPlaylists(false, -1).observe(owner, playlistList::postValue);
-        }
+        playlistRepository.getPlaylists(false, -1).observe(owner, playlistList::postValue);
 
         return playlistList;
     }
