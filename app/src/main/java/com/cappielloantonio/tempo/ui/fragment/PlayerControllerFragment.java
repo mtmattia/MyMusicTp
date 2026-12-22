@@ -42,11 +42,8 @@ import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
-<<<<<<< HEAD
 import com.cappielloantonio.tempo.ui.tv.TvPage;
-=======
 import com.google.android.material.button.MaterialButton;
->>>>>>> origin/main
 import com.google.android.material.chip.Chip;
 import com.google.android.material.elevation.SurfaceColors;
 import com.google.common.util.concurrent.ListenableFuture;
