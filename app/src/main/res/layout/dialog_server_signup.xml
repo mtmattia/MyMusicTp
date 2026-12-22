@@ -32,6 +32,7 @@
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/server_name_text_view"
+                    android:nextFocusDown="@+id/username_text_view"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/server_signup_dialog_hint_name"
@@ -53,6 +54,7 @@
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/username_text_view"
+                    android:nextFocusDown="@+id/password_text_view"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/server_signup_dialog_hint_username"
@@ -74,6 +76,7 @@
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/password_text_view"
+                    android:nextFocusDown="@+id/server_text_view"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/server_signup_dialog_hint_password"
@@ -95,6 +98,7 @@
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/server_text_view"
+                    android:nextFocusDown="@+id/local_address_text_view"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/server_signup_dialog_hint_url"
@@ -115,6 +119,7 @@
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/local_address_text_view"
+                    android:nextFocusDown="@+id/low_security_checkbox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/server_signup_dialog_hint_local_address"

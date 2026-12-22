@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
+import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
@@ -26,6 +27,7 @@ import com.cappielloantonio.tempo.ui.adapter.PlayerSongQueueAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
 import com.cappielloantonio.tempo.ui.tv.TvPage;
+import com.cappielloantonio.tempo.ui.tv.TvUtil;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 
@@ -52,6 +54,10 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         playerBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(PlayerBottomSheetViewModel.class);
 
         initQueueRecyclerView();
+
+        // Nascosto dallo scorrimento il pulsante resterebbe selezionabile col telecomando
+        if (TvUtil.isTv(requireContext()))
+            ((CoordinatorLayout.LayoutParams) bind.playerShuffleQueueFab.getLayoutParams()).setBehavior(null);
 
         return TvPage.wrap(view);
     }
@@ -208,6 +214,17 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             MediaManager.removeRange(mediaBrowserListenableFuture, playerSongQueueAdapter.getItems(), startPosition, endPosition);
             bind.playerQueueRecyclerView.getAdapter().notifyItemRangeRemoved(startPosition, endPosition);
         });
+    }
+
+    /** Su TV la coda si apre sul brano in corso e non su "Svuota coda". */
+    public void focusCurrentSong() {
+        if (bind == null || mediaBrowserListenableFuture == null || !mediaBrowserListenableFuture.isDone()) return;
+        try {
+            RecyclerView.ViewHolder holder = bind.playerQueueRecyclerView.findViewHolderForAdapterPosition(mediaBrowserListenableFuture.get().getCurrentMediaItemIndex());
+            if (holder != null) holder.itemView.requestFocus();
+        } catch (Exception exception) {
+            exception.printStackTrace();
+        }
     }
 
     private void updateNowPlayingItem() {

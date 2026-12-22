@@ -287,11 +287,29 @@ public class PlayerBottomSheetFragment extends Fragment {
     }
 
     public void goToPlayerPage() {
-        if (bind != null) bind.playerBodyLayout.playerBodyBottomSheetViewPager.setCurrentItem(0, true);
+        if (bind == null) return;
+        bind.playerBodyLayout.playerBodyBottomSheetViewPager.setCurrentItem(0, true);
+        focusTvPage(() -> {
+            View playPause = getPlayerBody().findViewById(R.id.exo_play_pause);
+            if (playPause != null) playPause.requestFocus();
+        });
     }
 
     public void goToQueuePage() {
         bind.playerBodyLayout.playerBodyBottomSheetViewPager.setCurrentItem(1, true);
+        focusTvPage(() -> {
+            for (Fragment fragment : getChildFragmentManager().getFragments())
+                if (fragment instanceof PlayerQueueFragment) ((PlayerQueueFragment) fragment).focusCurrentSong();
+        });
+    }
+
+    /** Col telecomando ViewPager2 perde il focus al cambio pagina: lo riporta su un elemento utile. */
+    private void focusTvPage(Runnable focus) {
+        if (!TvUtil.isTv(requireContext())) return;
+        int page = bind.playerBodyLayout.playerBodyBottomSheetViewPager.getCurrentItem();
+        bind.getRoot().postDelayed(() -> {
+            if (bind != null && bind.playerBodyLayout.playerBodyBottomSheetViewPager.getCurrentItem() == page) focus.run();
+        }, 450);
     }
 
     public void setPlayerControllerVerticalPagerDraggableState(Boolean isDraggable) {

@@ -175,6 +175,9 @@ public class MainActivity extends BaseActivity {
         View body = player != null ? player.getPlayerBody() : null;
 
         if (sheetState == BottomSheetBehavior.STATE_EXPANDED && body != null) {
+            // Registrato per ultimo ha la precedenza: Indietro deve chiudere il player, non cambiare la pagina sotto
+            backPressedCallback.remove();
+            getOnBackPressedDispatcher().addCallback(this, backPressedCallback);
             bind.playerBottomSheet.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
             ((ViewGroup) body).setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
             View playPause = body.findViewById(R.id.exo_play_pause);
@@ -183,6 +186,13 @@ public class MainActivity extends BaseActivity {
             bottomNavigationView.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         } else if (sheetState == BottomSheetBehavior.STATE_COLLAPSED || sheetState == BottomSheetBehavior.STATE_HIDDEN) {
             boolean collapsed = sheetState == BottomSheetBehavior.STATE_COLLAPSED;
+            // La pagina finisce sopra la barra del brano, che altrimenti copre l'elemento selezionato
+            ViewGroup.MarginLayoutParams page = (ViewGroup.MarginLayoutParams) bind.navHostFragment.getLayoutParams();
+            int barHeight = collapsed ? getResources().getDimensionPixelSize(R.dimen.bottom_sheet_behavior_peek_height) : 0;
+            if (page.bottomMargin != barHeight) {
+                page.bottomMargin = barHeight;
+                bind.navHostFragment.setLayoutParams(page);
+            }
             boolean hadFocus = bind.playerBottomSheet.hasFocus();
             bind.navHostFragment.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
             bottomNavigationView.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);

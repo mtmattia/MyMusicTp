@@ -48,7 +48,7 @@
     </style>
 
     <style name="NoConnectionTextView">
-        <item name="background">?attr/colorErrorContainer</item>
+        <item name="android:background">?attr/colorErrorContainer</item>
         <item name="android:textColor">?attr/colorOnErrorContainer</item>
     </style>
 </resources>
