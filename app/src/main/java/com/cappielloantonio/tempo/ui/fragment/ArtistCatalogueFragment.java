@@ -57,6 +57,7 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback, 
 
         bind = FragmentArtistCatalogueBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
+        artistCatalogueViewModel.reloadIfServerIsBack();
 
         initAppBar();
         initArtistCatalogueView();

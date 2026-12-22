@@ -12,6 +12,7 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.RequestBuilder;
 import com.bumptech.glide.RequestManager;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.load.model.GlideUrl;
 import com.bumptech.glide.load.resource.bitmap.CenterCrop;
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
@@ -113,6 +114,35 @@ public class CustomGlideRequest {
         return uri.toString();
     }
 
+    /**
+     * Copertina riconosciuta per server e id, non per indirizzo: quelle gia' viste restano
+     * disponibili anche passando dall'indirizzo locale a quello remoto o a server spento.
+     */
+    private static class CoverUrl extends GlideUrl {
+        private final String cacheKey;
+
+        CoverUrl(String item, int size) {
+            super(createUrl(item, size));
+            cacheKey = "cover:" + Preferences.getServerId() + ":" + item + ":" + size;
+        }
+
+        @Override
+        public String getCacheKey() {
+            return cacheKey;
+        }
+    }
+
+    /** Salva la copertina nella cache su disco, per mostrarla anche senza server. */
+    public static void preload(Context context, @Nullable String item) {
+        if (item == null || Preferences.isDataSavingMode()) return;
+
+        Glide.with(context.getApplicationContext())
+                .downloadOnly()
+                .load(new CoverUrl(item, Preferences.getImageSize()))
+                .signature(new ObjectKey(item))
+                .submit();
+    }
+
     public static class Builder {
         private final RequestManager requestManager;
         private Object item;
@@ -121,7 +151,7 @@ public class CustomGlideRequest {
             this.requestManager = Glide.with(context);
 
             if (item != null && !Preferences.isDataSavingMode()) {
-                this.item = createUrl(item, Preferences.getImageSize());
+                this.item = new CoverUrl(item, Preferences.getImageSize());
             }
 
             requestManager.applyDefaultRequestOptions(createRequestOptions(context, item, type));

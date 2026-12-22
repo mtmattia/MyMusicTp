@@ -28,6 +28,9 @@ jobs:
       - name: Build debug APK
         run: bash ./gradlew --warning-mode all compilePlayDebugJavaWithJavac compileNotquitemyDebugJavaWithJavac assembleTempoDebug
 
+      - name: Unit tests
+        run: bash ./gradlew testTempoDebugUnitTest
+
       - name: Rename APK
         run: cp app/build/outputs/apk/tempo/debug/*.apk app-tempo-debug.apk
 

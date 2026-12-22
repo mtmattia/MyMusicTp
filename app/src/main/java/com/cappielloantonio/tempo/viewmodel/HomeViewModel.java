@@ -367,6 +367,21 @@ public class HomeViewModel extends AndroidViewModel {
         if (Preferences.isSharingEnabled()) refreshShares(owner);
     }
 
+    private boolean loadedWithoutServer = false;
+
+    /**
+     * Il server e' caduto o tornato: cio' che e' a schermo viene dall'altra fonte (server o
+     * download) e va ricaricato. Restituisce false se non e' cambiato nulla.
+     */
+    public boolean onServerStatus(LifecycleOwner owner, boolean unreachable) {
+        if (loadedWithoutServer == unreachable) return false;
+        loadedWithoutServer = unreachable;
+
+        refreshAll(owner);
+        albumRepository.getDecades().observe(owner, years::postValue);
+        return true;
+    }
+
     public void refreshShares(LifecycleOwner owner) {
         sharingRepository.getShares().observe(owner, this.shares::postValue);
     }

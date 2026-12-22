@@ -2,7 +2,7 @@ package com.cappielloantonio.tempo.subsonic
 
 import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.BuildConfig
-import com.cappielloantonio.tempo.subsonic.utils.CacheUtil
+import com.cappielloantonio.tempo.subsonic.offline.OfflineInterceptor
 import com.google.gson.GsonBuilder
 import okhttp3.Cache
 import okhttp3.OkHttpClient
@@ -31,6 +31,15 @@ class RetrofitClient(subsonic: Subsonic) {
         val okHttpClient: OkHttpClient by lazy { buildOkHttpClient() }
 
         /**
+         * Le richieste rimaste appese a un server bloccato occupano i 5 posti per host: senza
+         * altri posti, quelle a cui risponde il telefono resterebbero in coda dietro di loro.
+         */
+        @JvmStatic
+        fun onServerStatus(unreachable: Boolean) {
+            okHttpClient.dispatcher.maxRequestsPerHost = if (unreachable) 32 else 5
+        }
+
+        /**
          * Drops pooled connections. Call it when the network changes: sockets opened on the
          * previous network are dead and requests on them hang until the timeout fires.
          */
@@ -42,8 +51,6 @@ class RetrofitClient(subsonic: Subsonic) {
         }
 
         private fun buildOkHttpClient(): OkHttpClient {
-            val cacheUtil = CacheUtil(60, 60 * 60 * 24 * 30)
-
             return OkHttpClient.Builder()
                 .callTimeout(60, TimeUnit.SECONDS)
                 .connectTimeout(10, TimeUnit.SECONDS)
@@ -51,7 +58,7 @@ class RetrofitClient(subsonic: Subsonic) {
                 .writeTimeout(30, TimeUnit.SECONDS)
                 .retryOnConnectionFailure(true)
                 .addInterceptor(getHttpLoggingInterceptor())
-                .addInterceptor(cacheUtil.offlineInterceptor)
+                .addInterceptor(OfflineInterceptor())
                 .cache(Cache(App.getContext().cacheDir, 10L * 1024 * 1024))
                 .build()
         }

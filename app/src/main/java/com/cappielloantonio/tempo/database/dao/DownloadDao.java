@@ -15,6 +15,12 @@ public interface DownloadDao {
     @Query("SELECT * FROM download WHERE download_state = 1 ORDER BY artist, album, disc_number, track ASC")
     LiveData<List<Download>> getAll();
 
+    @Query("SELECT * FROM download WHERE download_state = 1 ORDER BY artist, album, disc_number, track ASC")
+    List<Download> getCompleted();
+
+    @Query("SELECT COUNT(*) > 0 FROM download WHERE download_state = 1")
+    LiveData<Boolean> hasCompleted();
+
     @Query("SELECT * FROM download WHERE id = :id")
     Download getOne(String id);
 

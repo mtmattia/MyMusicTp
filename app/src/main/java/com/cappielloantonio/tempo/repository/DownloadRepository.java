@@ -18,6 +18,10 @@ public class DownloadRepository {
         return downloadDao.getAll();
     }
 
+    public LiveData<Boolean> hasDownloads() {
+        return downloadDao.hasCompleted();
+    }
+
     public Download getDownload(String id) {
         Download download = null;
 
