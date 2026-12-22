@@ -32,6 +32,7 @@ import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
+import com.cappielloantonio.tempo.ui.tv.TvPage;
 import com.google.android.material.appbar.MaterialToolbar;
 
 import java.util.Objects;
@@ -63,7 +64,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
 
         init();
 
-        return view;
+        return TvPage.wrap(view);
     }
 
     @Override

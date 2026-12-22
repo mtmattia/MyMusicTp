@@ -11,6 +11,7 @@ import com.cappielloantonio.tempo.github.Github;
 import com.cappielloantonio.tempo.helper.ThemeHelper;
 import com.cappielloantonio.tempo.subsonic.Subsonic;
 import com.cappielloantonio.tempo.subsonic.SubsonicPreferences;
+import com.cappielloantonio.tempo.ui.tv.TvUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 
 public class App extends Application {
@@ -27,6 +28,8 @@ public class App extends Application {
 
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
         String themePref = sharedPreferences.getString(Preferences.THEME, ThemeHelper.DEFAULT_MODE);
+        // Le TV dichiarano quasi sempre il tema chiaro: senza una scelta esplicita si usa lo scuro
+        if (ThemeHelper.DEFAULT_MODE.equals(themePref) && TvUtil.isTv(this)) themePref = ThemeHelper.DARK_MODE;
         ThemeHelper.applyTheme(themePref);
 
         instance = new App();

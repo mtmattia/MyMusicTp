@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- La navigazione è di lato: sotto resta solo la barra del brano in corso -->
+    <dimen name="bottom_sheet_behavior_peek_height">76dp</dimen>
+    <dimen name="global_padding_bottom">96dp</dimen>
+    <dimen name="tv_rail_width">96dp</dimen>
+    <dimen name="page_cover_max_size">200dp</dimen>
+    <dimen name="playlist_cover_max_size">100dp</dimen>
+    <integer name="catalogue_columns">5</integer>
+</resources>

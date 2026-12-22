@@ -31,6 +31,7 @@ import com.cappielloantonio.tempo.service.MediaService;
 import com.cappielloantonio.tempo.subsonic.models.PlayQueue;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.fragment.pager.PlayerControllerVerticalPager;
+import com.cappielloantonio.tempo.ui.tv.TvUtil;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -64,6 +65,14 @@ public class PlayerBottomSheetFragment extends Fragment {
         customizeBottomSheetAction();
         initViewPager();
         setHeaderBookmarksButton();
+
+        if (TvUtil.isTv(requireContext())) {
+            // Barra sottile solo informativa: col telecomando non deve prendere il focus
+            bind.playerHeaderLayout.playerHeaderSeekBar.setFocusable(false);
+            // Da chiuso il player intero è trasparente ma presente: si apre dalla barra
+            if (!((MainActivity) requireActivity()).isBottomSheetExpanded())
+                bind.playerBodyLayout.getRoot().setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        }
 
         return view;
     }
@@ -268,6 +277,14 @@ public class PlayerBottomSheetFragment extends Fragment {
                 playerControllerFragment.goToLyricsPage();
             }
         }
+    }
+
+    public boolean isQueuePageVisible() {
+        return bind != null && bind.playerBodyLayout.playerBodyBottomSheetViewPager.getCurrentItem() == 1;
+    }
+
+    public void goToPlayerPage() {
+        if (bind != null) bind.playerBodyLayout.playerBodyBottomSheetViewPager.setCurrentItem(0, true);
     }
 
     public void goToQueuePage() {

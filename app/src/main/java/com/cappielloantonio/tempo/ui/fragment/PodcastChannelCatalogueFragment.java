@@ -88,7 +88,7 @@ public class PodcastChannelCatalogueFragment extends Fragment implements ClickCa
 
     @SuppressLint("ClickableViewAccessibility")
     private void initPodcastChannelCatalogueView() {
-        bind.podcastChannelCatalogueRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
+        bind.podcastChannelCatalogueRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), getResources().getInteger(R.integer.catalogue_columns)));
         bind.podcastChannelCatalogueRecyclerView.addItemDecoration(new GridItemDecoration(2, 20, false));
         bind.podcastChannelCatalogueRecyclerView.setHasFixedSize(true);
 

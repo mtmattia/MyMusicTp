@@ -35,13 +35,15 @@ import com.cappielloantonio.tempo.ui.dialog.GithubTempoUpdateDialog;
 import com.cappielloantonio.tempo.subsonic.RetrofitClient;
 import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog;
 import com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment;
+import com.cappielloantonio.tempo.ui.tv.TvFocus;
+import com.cappielloantonio.tempo.ui.tv.TvUtil;
 import com.cappielloantonio.tempo.util.ConnectivityStatusMonitor;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
-import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.navigation.NavigationBarView;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.color.DynamicColors;
 import com.google.common.util.concurrent.MoreExecutors;
@@ -58,7 +60,7 @@ public class MainActivity extends BaseActivity {
 
     private FragmentManager fragmentManager;
     private NavHostFragment navHostFragment;
-    private BottomNavigationView bottomNavigationView;
+    private NavigationBarView bottomNavigationView;
     public NavController navController;
     private BottomSheetBehavior bottomSheetBehavior;
 
@@ -74,6 +76,7 @@ public class MainActivity extends BaseActivity {
         bind = ActivityMainBinding.inflate(getLayoutInflater());
         View view = bind.getRoot();
         setContentView(view);
+        TvFocus.install(this);
         com.cappielloantonio.tempo.util.CrashReporter.showIfPending(this);
 
         mainViewModel = new ViewModelProvider(this).get(MainViewModel.class);
@@ -113,7 +116,12 @@ public class MainActivity extends BaseActivity {
         @Override
         public void handleOnBackPressed() {
             if (bottomSheetBehavior != null && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED) {
-                collapseBottomSheetDelayed();
+                PlayerBottomSheetFragment player = (PlayerBottomSheetFragment) getSupportFragmentManager().findFragmentByTag("PlayerBottomSheet");
+                if (TvUtil.isTv(MainActivity.this) && player != null && player.isQueuePageVisible()) {
+                    player.goToPlayerPage();
+                } else {
+                    collapseBottomSheetDelayed();
+                }
             } else {
                 setEnabled(false);
                 getOnBackPressedDispatcher().onBackPressed();
@@ -144,7 +152,37 @@ public class MainActivity extends BaseActivity {
         checkBottomSheetAfterStateChanged();
     }
 
+    /**
+     * Col telecomando il focus deve restare su ciò che si vede: nel player quando è aperto,
+     * altrimenti nella pagina e nella barra del brano in corso.
+     */
+    private void updateTvFocus(int sheetState) {
+        if (bind == null || !TvUtil.isTv(this)) return;
+
+        PlayerBottomSheetFragment player = (PlayerBottomSheetFragment) getSupportFragmentManager().findFragmentByTag("PlayerBottomSheet");
+        View body = player != null ? player.getPlayerBody() : null;
+
+        if (sheetState == BottomSheetBehavior.STATE_EXPANDED && body != null) {
+            bind.playerBottomSheet.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            ((ViewGroup) body).setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            View playPause = body.findViewById(R.id.exo_play_pause);
+            if (playPause != null) playPause.requestFocus();
+            bind.navHostFragment.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            bottomNavigationView.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        } else if (sheetState == BottomSheetBehavior.STATE_COLLAPSED || sheetState == BottomSheetBehavior.STATE_HIDDEN) {
+            boolean collapsed = sheetState == BottomSheetBehavior.STATE_COLLAPSED;
+            boolean hadFocus = bind.playerBottomSheet.hasFocus();
+            bind.navHostFragment.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            bottomNavigationView.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            if (hadFocus && collapsed && player != null) player.getPlayerHeader().requestFocus();
+            else if (hadFocus) bind.navHostFragment.requestFocus();
+            if (body != null) ((ViewGroup) body).setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            bind.playerBottomSheet.setDescendantFocusability(collapsed ? ViewGroup.FOCUS_AFTER_DESCENDANTS : ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        }
+    }
+
     public void setBottomSheetInPeek(Boolean isVisible) {
+        updateTvFocus(isVisible ? BottomSheetBehavior.STATE_COLLAPSED : BottomSheetBehavior.STATE_HIDDEN);
         if (isVisible) {
             bottomSheetBehavior.setState(BottomSheetBehavior.STATE_COLLAPSED);
         } else {
@@ -210,6 +248,7 @@ public class MainActivity extends BaseActivity {
                         case BottomSheetBehavior.STATE_HALF_EXPANDED:
                             break;
                     }
+                    updateTvFocus(state);
                 }
 
                 @Override
@@ -236,7 +275,8 @@ public class MainActivity extends BaseActivity {
     }
 
     private void animateBottomNavigation(float slideOffset, int navigationHeight) {
-        if (slideOffset < 0) return;
+        // Su TV la barra è di lato e il player aperto la copre
+        if (slideOffset < 0 || TvUtil.isTv(this)) return;
 
         if (navigationHeight == 0) {
             // Floating nav: slide it out by its height plus the bottom margin

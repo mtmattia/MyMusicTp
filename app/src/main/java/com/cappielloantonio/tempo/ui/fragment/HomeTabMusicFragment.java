@@ -65,6 +65,7 @@ import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.HomeViewModel;
+import com.cappielloantonio.tempo.ui.tv.TvPage;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
@@ -127,7 +128,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         init();
 
-        return view;
+        return TvPage.wrap(view);
     }
 
     @Override

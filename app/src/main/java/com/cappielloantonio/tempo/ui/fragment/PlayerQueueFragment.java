@@ -25,6 +25,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.ui.adapter.PlayerSongQueueAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
+import com.cappielloantonio.tempo.ui.tv.TvPage;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 
@@ -52,7 +53,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
 
         initQueueRecyclerView();
 
-        return view;
+        return TvPage.wrap(view);
     }
 
     @Override
