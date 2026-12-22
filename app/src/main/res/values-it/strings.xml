@@ -444,4 +444,14 @@
 	<string name="auto_artists">Artisti</string>
 	<string name="auto_genres">Generi</string>
 	<string name="auto_years">Anni</string>
+	<string name="sleep_timer_title">Timer di spegnimento</string>
+	<string name="sleep_timer_end_of_track">Fine del brano</string>
+	<string name="sleep_timer_minutes">%1$d minuti</string>
+	<string name="sleep_timer_custom">Personalizzato…</string>
+	<string name="sleep_timer_custom_hint">Minuti</string>
+	<string name="sleep_timer_start">Avvia</string>
+	<string name="sleep_timer_cancel">Annulla</string>
+	<string name="sleep_timer_turn_off">Disattiva</string>
+	<string name="sleep_timer_error">Inserisci un valore da 1 a %1$d</string>
+	<string name="sleep_timer_active">Timer di spegnimento attivo</string>
 </resources>
