@@ -450,4 +450,14 @@
     <string name="auto_artists">Artists</string>
     <string name="auto_genres">Genres</string>
     <string name="auto_years">Years</string>
+    <string name="sleep_timer_title">Sleep timer</string>
+    <string name="sleep_timer_end_of_track">End of track</string>
+    <string name="sleep_timer_minutes">%1$d minutes</string>
+    <string name="sleep_timer_custom">Custom…</string>
+    <string name="sleep_timer_custom_hint">Minutes</string>
+    <string name="sleep_timer_start">Start</string>
+    <string name="sleep_timer_cancel">Cancel</string>
+    <string name="sleep_timer_turn_off">Turn off</string>
+    <string name="sleep_timer_error">Enter a value from 1 to %1$d</string>
+    <string name="sleep_timer_active">Sleep timer on</string>
 </resources>

@@ -239,10 +239,12 @@ class MediaService : MediaLibraryService() {
 
     private fun setPlayer(player: Player) {
         mediaLibrarySession.player = player
+        SleepTimer.attach(this, player)
     }
 
     private fun releasePlayer() {
         playbackRecovery?.release()
+        SleepTimer.release()
         player.release()
         mediaLibrarySession.release()
     }
