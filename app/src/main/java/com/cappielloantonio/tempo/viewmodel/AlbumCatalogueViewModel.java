@@ -10,6 +10,7 @@ import androidx.lifecycle.MutableLiveData;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.interfaces.MediaCallback;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
+import com.cappielloantonio.tempo.subsonic.offline.ServerStatus;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 
 import java.util.ArrayList;
@@ -37,7 +38,15 @@ public class AlbumCatalogueViewModel extends AndroidViewModel {
         return loading;
     }
 
+    private boolean loadedWithoutServer = false;
+
+    /** L'elenco viene dal telefono e intanto il server e' tornato: va ricaricato per intero. */
+    public void reloadIfServerIsBack() {
+        if (loadedWithoutServer && !ServerStatus.isUnreachable()) loadAlbums();
+    }
+
     public void loadAlbums() {
+        loadedWithoutServer = false;
         page = 0;
         status = Status.RUNNING;
         albumList.setValue(new ArrayList<>());
@@ -85,6 +94,7 @@ public class AlbumCatalogueViewModel extends AndroidViewModel {
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull retrofit2.Response<ApiResponse> response) {
+                        if (response.raw().networkResponse() == null) loadedWithoutServer = true;
                         if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getAlbumList2() != null && response.body().getSubsonicResponse().getAlbumList2().getAlbums() != null) {
                             List<AlbumID3> albumList = new ArrayList<>(response.body().getSubsonicResponse().getAlbumList2().getAlbums());
                             callback.onLoadMedia(albumList);

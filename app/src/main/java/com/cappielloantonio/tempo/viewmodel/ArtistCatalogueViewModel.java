@@ -9,6 +9,7 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
+import com.cappielloantonio.tempo.subsonic.offline.ServerStatus;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.IndexID3;
 
@@ -29,13 +30,22 @@ public class ArtistCatalogueViewModel extends AndroidViewModel {
         return artistList;
     }
 
+    private boolean loadedWithoutServer = false;
+
+    /** L'elenco viene dal telefono e intanto il server e' tornato: va ricaricato per intero. */
+    public void reloadIfServerIsBack() {
+        if (loadedWithoutServer && !ServerStatus.isUnreachable()) loadArtists();
+    }
+
     public void loadArtists() {
+        loadedWithoutServer = false;
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getArtists()
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull retrofit2.Response<ApiResponse> response) {
+                        if (response.raw().networkResponse() == null) loadedWithoutServer = true;
                         if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getArtists() != null) {
                             List<ArtistID3> artists = new ArrayList<>();
 

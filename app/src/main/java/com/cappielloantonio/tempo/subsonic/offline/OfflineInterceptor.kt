@@ -50,10 +50,11 @@ class OfflineInterceptor : Interceptor {
 
         // Con una libreria sul telefono non ha senso aspettare a lungo una connessione
         var network = if (readOnly) chain.withConnectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS) else chain
-        // Il server era giu': questa richiesta serve a capire se e' tornato, deve finire in fretta
-        if (readOnly && ServerStatus.isUnreachable()) network = network.withReadTimeout(PING_TIMEOUT_S, TimeUnit.SECONDS)
+        val patient = network
+        // Primo tentativo breve: se il server tace, un ping dice se e' lento o bloccato
+        if (readOnly) network = network.withReadTimeout(PING_TIMEOUT_S, TimeUnit.SECONDS)
 
-        val failure: IOException = try {
+        var failure: IOException = try {
             return onAnswer(network.proceed(request), chain, endpoint)
         } catch (e: IOException) {
             e
@@ -65,13 +66,25 @@ class OfflineInterceptor : Interceptor {
         if (moved.url != request.url) {
             request = moved
             try {
-                return onAnswer(network.proceed(request), chain, endpoint)
+                return onAnswer(patient.proceed(request), chain, endpoint)
             } catch (e: IOException) {
                 if (chain.call().isCanceled()) throw e
                 if (isConnectionFailure(e)) ServerStatus.markUnreachable()
             }
-        } else if (isConnectionFailure(failure) || (failure is SocketTimeoutException && !answersPing(chain, request))) {
+        } else if (isConnectionFailure(failure)) {
             ServerStatus.markUnreachable()
+        } else if (failure is SocketTimeoutException && !ServerStatus.isUnreachable()) {
+            if (!answersPing(chain, request)) {
+                ServerStatus.markUnreachable()
+            } else if (readOnly) {
+                // Solo lento: si riprova aspettando il tempo normale
+                try {
+                    return onAnswer(patient.proceed(request), chain, endpoint)
+                } catch (e: IOException) {
+                    if (chain.call().isCanceled()) throw e
+                    failure = e
+                }
+            }
         }
 
         if (!readOnly) throw failure
