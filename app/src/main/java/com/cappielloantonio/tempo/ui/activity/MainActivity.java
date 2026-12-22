@@ -33,6 +33,7 @@ import com.cappielloantonio.tempo.ui.activity.base.BaseActivity;
 import com.cappielloantonio.tempo.ui.dialog.ConnectionAlertDialog;
 import com.cappielloantonio.tempo.ui.dialog.GithubTempoUpdateDialog;
 import com.cappielloantonio.tempo.subsonic.RetrofitClient;
+import com.cappielloantonio.tempo.subsonic.offline.ServerStatus;
 import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog;
 import com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment;
 import com.cappielloantonio.tempo.util.ConnectivityStatusMonitor;
@@ -81,6 +82,8 @@ public class MainActivity extends BaseActivity {
         connectivityStatusMonitor = new ConnectivityStatusMonitor(this, this::onConnectivityChanged);
         connectivityStatusReceiverManager(true);
 
+        observeServerStatus();
+
         init();
         getOnBackPressedDispatcher().addCallback(this, backPressedCallback);
         checkConnectionType();
@@ -98,7 +101,14 @@ public class MainActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         pingServer();
+        scheduleServerRetry();
         AppUpdater.resumePendingInstall(this);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        pingRetryHandler.removeCallbacks(serverRetry);
     }
 
     @Override
@@ -475,17 +485,55 @@ public class MainActivity extends BaseActivity {
     }
 
     private long lastConnectivityPing = 0;
+    private boolean connected = true;
+    private boolean hasDownloads = false;
+
+    // Finche' il server non risponde lo si richiama ogni tanto: quando torna, le schermate si aggiornano
+    private final Runnable serverRetry = () -> {
+        pingServer(false);
+        scheduleServerRetry();
+    };
+
+    private void scheduleServerRetry() {
+        pingRetryHandler.removeCallbacks(serverRetry);
+        if (ServerStatus.isUnreachable()) pingRetryHandler.postDelayed(serverRetry, ServerStatus.RETRY_AFTER_MS);
+    }
+
+    private void observeServerStatus() {
+        mainViewModel.hasDownloads().observe(this, value -> {
+            hasDownloads = Boolean.TRUE.equals(value);
+            updateOfflineBanner();
+        });
+        ServerStatus.getUnreachable().observe(this, unreachable -> {
+            updateOfflineBanner();
+            scheduleServerRetry();
+        });
+    }
+
+    private void updateOfflineBanner() {
+        if (bind == null) return;
+
+        boolean unreachable = ServerStatus.isUnreachable() && Preferences.getToken() != null;
+        bind.offlineModeTextView.setVisibility(!connected || unreachable ? View.VISIBLE : View.GONE);
+        if (!connected) {
+            bind.offlineModeTextView.setText(R.string.activity_info_offline_mode);
+        } else {
+            bind.offlineModeTextView.setText(hasDownloads ? R.string.activity_info_server_unreachable_downloads : R.string.server_unreachable_dialog_title);
+        }
+    }
 
     public void onConnectivityChanged(boolean connected) {
         if (bind == null) return;
 
-        bind.offlineModeTextView.setVisibility(connected ? View.GONE : View.VISIBLE);
+        this.connected = connected;
+        if (!connected) ServerStatus.markUnreachable();
+        updateOfflineBanner();
 
         // Old sockets belong to the previous network: drop them, otherwise requests hang
         // until timeout and the app looks frozen until it is restarted.
         RetrofitClient.evictConnections();
 
-        if (connected && System.currentTimeMillis() - lastConnectivityPing > 3000) {
+        if (connected && (ServerStatus.isUnreachable() || System.currentTimeMillis() - lastConnectivityPing > 3000)) {
             lastConnectivityPing = System.currentTimeMillis();
             // Re-check which address (local/remote) is reachable on the new network.
             pingServer();
@@ -499,6 +547,10 @@ public class MainActivity extends BaseActivity {
     private static final long[] PING_RETRY_DELAYS_MS = {0, 2000, 5000};
 
     private void pingServer() {
+        pingServer(true);
+    }
+
+    private void pingServer(boolean warnUser) {
         if (Preferences.getToken() == null) return;
 
         // Overlapping pings (onResume + connectivity change) used to switch the
@@ -511,7 +563,7 @@ public class MainActivity extends BaseActivity {
             switchServerAddress();
         }
 
-        attemptPing(0, false);
+        attemptPing(0, false, warnUser);
     }
 
     /**
@@ -521,7 +573,7 @@ public class MainActivity extends BaseActivity {
      * the local address (15s switch timer), so the app stayed stuck on an unreachable
      * address until the server was edited or re-added.
      */
-    private void attemptPing(int round, boolean alternativeTried) {
+    private void attemptPing(int round, boolean alternativeTried, boolean warnUser) {
         if (isFinishing() || isDestroyed()) {
             pingInProgress = false;
             return;
@@ -540,18 +592,20 @@ public class MainActivity extends BaseActivity {
 
             if (!alternativeTried && hasAlternativeServerAddress()) {
                 switchServerAddress();
-                attemptPing(round, true);
+                attemptPing(round, true, warnUser);
                 return;
             }
 
             if (round + 1 < PING_RETRY_DELAYS_MS.length) {
                 RetrofitClient.evictConnections();
-                pingRetryHandler.postDelayed(() -> attemptPing(round + 1, false), PING_RETRY_DELAYS_MS[round + 1]);
+                pingRetryHandler.postDelayed(() -> attemptPing(round + 1, false, warnUser), PING_RETRY_DELAYS_MS[round + 1]);
                 return;
             }
 
             pingInProgress = false;
-            if (Preferences.showServerUnreachableDialog() && !getSupportFragmentManager().isStateSaved()) {
+            ServerStatus.markUnreachable();
+            // Con dei download l'app resta usabile: basta l'avviso in basso
+            if (warnUser && connected && !hasDownloads && Preferences.showServerUnreachableDialog() && !getSupportFragmentManager().isStateSaved()) {
                 ServerUnreachableDialog dialog = new ServerUnreachableDialog();
                 dialog.show(getSupportFragmentManager(), null);
             }
