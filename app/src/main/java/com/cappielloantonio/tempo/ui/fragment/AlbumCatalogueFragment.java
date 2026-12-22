@@ -64,6 +64,7 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback, M
 
         bind = FragmentAlbumCatalogueBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
+        albumCatalogueViewModel.reloadIfServerIsBack();
 
         initAppBar();
         initAlbumCatalogueView();

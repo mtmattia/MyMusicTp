@@ -45,6 +45,7 @@ import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.service.MediaService;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Share;
+import com.cappielloantonio.tempo.subsonic.offline.ServerStatus;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.AlbumAdapter;
 import com.cappielloantonio.tempo.ui.adapter.AlbumHorizontalAdapter;
@@ -154,6 +155,10 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         initHomeReorganizer();
 
         reorder();
+
+        ServerStatus.getUnreachable().observe(getViewLifecycleOwner(), unreachable -> {
+            if (homeViewModel.onServerStatus(getViewLifecycleOwner(), unreachable)) refreshCarousels();
+        });
     }
 
     @Override

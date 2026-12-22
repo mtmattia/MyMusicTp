@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 
 import com.cappielloantonio.tempo.github.models.LatestRelease;
+import com.cappielloantonio.tempo.repository.DownloadRepository;
 import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.repository.SystemRepository;
 import com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension;
@@ -28,6 +29,10 @@ public class MainViewModel extends AndroidViewModel {
     public boolean isQueueLoaded() {
         QueueRepository queueRepository = new QueueRepository();
         return queueRepository.count() != 0;
+    }
+
+    public LiveData<Boolean> hasDownloads() {
+        return new DownloadRepository().hasDownloads();
     }
 
     public LiveData<SubsonicResponse> ping() {

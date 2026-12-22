@@ -254,7 +254,15 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback, Men
         songHorizontalAdapter = new SongHorizontalAdapter(this, true, false, null);
         bind.songRecyclerView.setAdapter(songHorizontalAdapter);
 
-        playlistPageViewModel.getPlaylistSongLiveList().observe(getViewLifecycleOwner(), songs -> songHorizontalAdapter.setItems(songs));
+        playlistPageViewModel.getPlaylistSongLiveList().observe(getViewLifecycleOwner(), songs -> {
+            songHorizontalAdapter.setItems(songs);
+            if (bind == null || songs == null) return;
+
+            // Senza server la playlist puo' essere parziale: l'intestazione conta i brani mostrati
+            long duration = songs.stream().mapToLong(song -> song.getDuration() != null ? song.getDuration() : 0).sum();
+            bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, songs.size()));
+            bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MusicUtil.getReadableDurationString(duration, false)));
+        });
     }
 
     private void initializeMediaBrowser() {

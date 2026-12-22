@@ -238,6 +238,7 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
         if (oldPlayer === newPlayer) return
         oldPlayer?.stop()
         mediaLibrarySession.player = newPlayer
+        SleepTimer.attach(this, newPlayer)
     }
 
     private fun releasePlayer() {
@@ -246,6 +247,7 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
         if (this::castPlayer.isInitialized) castPlayer.setSessionAvailabilityListener(null)
         if (this::castPlayer.isInitialized) castPlayer.release()
         playbackRecovery?.release()
+        SleepTimer.release()
         player.release()
         mediaLibrarySession.release()
         automotiveRepository.deleteMetadata()

@@ -103,6 +103,20 @@ public class LibraryViewModel extends AndroidViewModel {
         return playlistSample;
     }
 
+    private boolean loadedWithoutServer = false;
+
+    /** Il server e' caduto o tornato: ricarica cio' che era arrivato dall'altra fonte. */
+    public void onServerStatus(LifecycleOwner owner, boolean unreachable) {
+        if (loadedWithoutServer == unreachable) return;
+        loadedWithoutServer = unreachable;
+
+        refreshAlbumSample(owner);
+        refreshArtistSample(owner);
+        refreshGenreSample(owner);
+        refreshPlaylistSample(owner);
+        if (decades != null) albumRepository.getDecades().observe(owner, decades::postValue);
+    }
+
     public void refreshAlbumSample(LifecycleOwner owner) {
         albumRepository.getAlbums("random", 10, null, null).observe(owner, sampleAlbum::postValue);
     }

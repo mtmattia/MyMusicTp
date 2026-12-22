@@ -2,6 +2,9 @@ package com.cappielloantonio.tempo.ui.fragment;
 
 import android.content.ComponentName;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -29,15 +32,21 @@ import com.cappielloantonio.tempo.util.CoverPaletteUtil;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.InnerFragmentPlayerControllerBinding;
 import com.cappielloantonio.tempo.service.MediaService;
+import com.cappielloantonio.tempo.service.SleepTimer;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.dialog.RatingDialog;
+import com.cappielloantonio.tempo.ui.dialog.SleepTimerDialog;
 import com.cappielloantonio.tempo.ui.dialog.TrackInfoDialog;
 import com.cappielloantonio.tempo.ui.fragment.pager.PlayerControllerHorizontalPager;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
+<<<<<<< HEAD
 import com.cappielloantonio.tempo.ui.tv.TvPage;
+=======
+import com.google.android.material.button.MaterialButton;
+>>>>>>> origin/main
 import com.google.android.material.chip.Chip;
 import com.google.android.material.elevation.SurfaceColors;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -64,11 +73,15 @@ public class PlayerControllerFragment extends Fragment {
     private ConstraintLayout playerQuickActionView;
     private ImageButton playerOpenQueueButton;
     private ImageButton playerTrackInfo;
+    private MaterialButton playerSleepTimerButton;
     private AudioWaveView playerAudioWaveView;
 
     private MainActivity activity;
     private PlayerBottomSheetViewModel playerBottomSheetViewModel;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
+    // Non View.postDelayed: a vista staccata removeCallbacks non toglierebbe più il tick
+    private final Handler sleepTimerHandler = new Handler(Looper.getMainLooper());
+    private final Runnable sleepTimerTick = this::updateSleepTimerButton;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -81,6 +94,7 @@ public class PlayerControllerFragment extends Fragment {
 
         init();
         initQuickActionView();
+        initSleepTimerButton();
         initCoverLyricsSlideView();
         initMediaListenable();
         initLyricsPulse();
@@ -107,6 +121,7 @@ public class PlayerControllerFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        sleepTimerHandler.removeCallbacks(sleepTimerTick);
         bind = null;
     }
 
@@ -123,6 +138,7 @@ public class PlayerControllerFragment extends Fragment {
         playerQuickActionView = bind.getRoot().findViewById(R.id.player_quick_action_view);
         playerOpenQueueButton = bind.getRoot().findViewById(R.id.player_open_queue_button);
         playerTrackInfo = bind.getRoot().findViewById(R.id.player_info_track);
+        playerSleepTimerButton = bind.getRoot().findViewById(R.id.player_sleep_timer_button);
         playerAudioWaveView = bind.getRoot().findViewById(R.id.player_audio_wave_view);
 
         // DefaultTimeBar reads colors with getInt(): a color-selector resource crashes
@@ -150,6 +166,32 @@ public class PlayerControllerFragment extends Fragment {
                 playerBottomSheetFragment.goToQueuePage();
             }
         });
+    }
+
+    private void initSleepTimerButton() {
+        SleepTimer.getState().observe(getViewLifecycleOwner(), state -> {
+            boolean active = state.getMode() != SleepTimer.Mode.OFF;
+            playerSleepTimerButton.setContentDescription(getString(active ? R.string.sleep_timer_active : R.string.sleep_timer_title));
+            updateSleepTimerButton();
+        });
+    }
+
+    // Accanto alla luna: il tempo che manca, aggiornato ogni secondo, oppure "Fine del brano"
+    private void updateSleepTimerButton() {
+        sleepTimerHandler.removeCallbacks(sleepTimerTick);
+
+        SleepTimer.State state = SleepTimer.getState().getValue();
+        CharSequence text = "";
+        if (state != null && state.getMode() == SleepTimer.Mode.DURATION) {
+            long remainingMs = state.getRemainingMs();
+            text = DateUtils.formatElapsedTime((remainingMs + 999) / 1000);
+            sleepTimerHandler.postDelayed(sleepTimerTick, remainingMs % 1000 + 1);
+        } else if (state != null && state.getMode() == SleepTimer.Mode.END_OF_TRACK) {
+            text = getString(R.string.sleep_timer_end_of_track);
+        }
+
+        playerSleepTimerButton.setText(text);
+        playerSleepTimerButton.setIconPadding(text.length() == 0 ? 0 : Math.round(8 * getResources().getDisplayMetrics().density));
     }
 
     private void initializeBrowser() {
@@ -255,6 +297,11 @@ public class PlayerControllerFragment extends Fragment {
                 setCodecBadge(MusicUtil.getTranscodingFormatPreference().toUpperCase(java.util.Locale.ROOT));
             }
         }
+
+        boolean isRadio = mediaMetadata.extras != null
+                && Constants.MEDIA_TYPE_RADIO.equals(mediaMetadata.extras.getString("type"));
+        playerSleepTimerButton.setOnClickListener(view ->
+                SleepTimerDialog.newInstance(!isRadio).show(activity.getSupportFragmentManager(), null));
 
         playerTrackInfo.setOnClickListener(view -> {
             TrackInfoDialog dialog = new TrackInfoDialog(mediaMetadata);

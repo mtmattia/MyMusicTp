@@ -6,6 +6,7 @@
     <string name="tv_player_lyrics">Show or hide lyrics</string>
     <string name="tv_player_queue">Open queue</string>
     <string name="activity_not_available">No app on this device can open this</string>
+    <string name="activity_info_server_unreachable_downloads">Server unreachable: showing downloaded music</string>
     <string name="album_bottom_sheet_add_to_queue">Add to queue</string>
     <string name="album_bottom_sheet_download_all">Download all</string>
     <string name="album_bottom_sheet_go_to_artist">Go to artist</string>
@@ -453,4 +454,14 @@
     <string name="auto_artists">Artists</string>
     <string name="auto_genres">Genres</string>
     <string name="auto_years">Years</string>
+    <string name="sleep_timer_title">Sleep timer</string>
+    <string name="sleep_timer_end_of_track">End of track</string>
+    <string name="sleep_timer_minutes">%1$d minutes</string>
+    <string name="sleep_timer_custom">Custom…</string>
+    <string name="sleep_timer_custom_hint">Minutes</string>
+    <string name="sleep_timer_start">Start</string>
+    <string name="sleep_timer_cancel">Cancel</string>
+    <string name="sleep_timer_turn_off">Turn off</string>
+    <string name="sleep_timer_error">Enter a value from 1 to %1$d</string>
+    <string name="sleep_timer_active">Sleep timer on</string>
 </resources>

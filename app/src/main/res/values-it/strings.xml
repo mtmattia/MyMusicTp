@@ -6,6 +6,7 @@
 	<string name="tv_player_lyrics">Mostra o nascondi il testo</string>
 	<string name="tv_player_queue">Apri la coda</string>
 	<string name="activity_not_available">Nessuna app su questo dispositivo può aprirlo</string>
+	<string name="activity_info_server_unreachable_downloads">Server irraggiungibile: ecco la musica scaricata</string>
 	<string name="album_bottom_sheet_add_to_queue">Aggiungi alla coda</string>
 	<string name="album_bottom_sheet_download_all">Scarica tutto</string>
 	<string name="album_bottom_sheet_go_to_artist">Vai all\'artista</string>
@@ -447,4 +448,14 @@
 	<string name="auto_artists">Artisti</string>
 	<string name="auto_genres">Generi</string>
 	<string name="auto_years">Anni</string>
+	<string name="sleep_timer_title">Timer di spegnimento</string>
+	<string name="sleep_timer_end_of_track">Fine del brano</string>
+	<string name="sleep_timer_minutes">%1$d minuti</string>
+	<string name="sleep_timer_custom">Personalizzato…</string>
+	<string name="sleep_timer_custom_hint">Minuti</string>
+	<string name="sleep_timer_start">Avvia</string>
+	<string name="sleep_timer_cancel">Annulla</string>
+	<string name="sleep_timer_turn_off">Disattiva</string>
+	<string name="sleep_timer_error">Inserisci un valore da 1 a %1$d</string>
+	<string name="sleep_timer_active">Timer di spegnimento attivo</string>
 </resources>
