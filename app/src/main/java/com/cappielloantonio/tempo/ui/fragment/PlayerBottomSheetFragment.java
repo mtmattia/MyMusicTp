@@ -69,6 +69,9 @@ public class PlayerBottomSheetFragment extends Fragment {
         if (TvUtil.isTv(requireContext())) {
             // Barra sottile solo informativa: col telecomando non deve prendere il focus
             bind.playerHeaderLayout.playerHeaderSeekBar.setFocusable(false);
+            // I pulsanti stanno dentro la barra: da soli non sarebbero raggiungibili
+            bind.playerHeaderLayout.getRoot().setNextFocusRightId(R.id.player_header_button);
+            bind.playerHeaderLayout.playerHeaderButton.setNextFocusLeftId(R.id.player_header_layout);
             // Da chiuso il player intero è trasparente ma presente: si apre dalla barra
             if (!((MainActivity) requireActivity()).isBottomSheetExpanded())
                 bind.playerBodyLayout.getRoot().setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);

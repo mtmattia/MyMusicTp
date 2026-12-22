@@ -4,4 +4,5 @@
     <item name="tile_cover_key" type="id" />
     <item name="tv_focus_watcher" type="id" />
     <item name="player_tv_lyrics_button" type="id" />
+    <item name="tv_content" type="id" />
 </resources>

@@ -2,7 +2,6 @@ package com.cappielloantonio.tempo.ui.tv;
 
 import android.content.Context;
 import android.graphics.Rect;
-import android.view.FocusFinder;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -86,8 +85,8 @@ public class TvPage extends FrameLayout {
     @Override
     public View focusSearch(@NonNull View focused, int direction) {
         if (pager == null || !isCurrentPage()) return super.focusSearch(focused, direction);
-        View next = FocusFinder.getInstance().findNextFocus(this, focused, direction);
+        View next = TvContent.find(this, focused, direction);
         // Fuori dalla pagina si cerca oltre il pager, che altrimenti scorrerebbe
-        return next != null && next != focused ? next : pager.getParent().focusSearch(focused, direction);
+        return next != null ? next : pager.getParent().focusSearch(focused, direction);
     }
 }

@@ -37,6 +37,7 @@ import com.cappielloantonio.tempo.subsonic.RetrofitClient;
 import com.cappielloantonio.tempo.subsonic.offline.ServerStatus;
 import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog;
 import com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment;
+import com.cappielloantonio.tempo.ui.tv.TvContent;
 import com.cappielloantonio.tempo.ui.tv.TvFocus;
 import com.cappielloantonio.tempo.ui.tv.TvUtil;
 import com.cappielloantonio.tempo.util.ConnectivityStatusMonitor;
@@ -313,7 +314,11 @@ public class MainActivity extends BaseActivity {
          * In questo modo intercetto il cambio schermata tramite navbar e se il bottom sheet è aperto,
          * lo chiudo
          */
+        // Presente solo nel layout per TV
+        tvContent = findViewById(R.id.tv_content);
+
         navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+            if (tvContent != null) tvContent.onDestinationChanged(controller, destination);
             if (bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED && (
                     destination.getId() == R.id.homeFragment ||
                             destination.getId() == R.id.libraryFragment ||
@@ -342,6 +347,14 @@ public class MainActivity extends BaseActivity {
                 navController.popBackStack(R.id.homeFragment, false);
             }
         });
+    }
+
+    private TvContent tvContent;
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        if (tvContent != null) tvContent.onKey(event);
+        return super.dispatchKeyEvent(event);
     }
 
     // Trascinamento orizzontale sulla barra in basso: muove Home / Libreria / Download

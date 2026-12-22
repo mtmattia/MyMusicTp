@@ -14,6 +14,11 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
+        <com.cappielloantonio.tempo.ui.tv.TvContent
+            android:id="@id/tv_content"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/nav_host_fragment"
             android:name="androidx.navigation.fragment.NavHostFragment"
@@ -23,7 +28,9 @@
             app:defaultNavHost="true"
             app:navGraph="@navigation/nav_graph" />
 
-        <com.google.android.material.navigationrail.NavigationRailView
+        </com.cappielloantonio.tempo.ui.tv.TvContent>
+
+        <com.cappielloantonio.tempo.ui.tv.TvRail
             android:id="@+id/bottom_navigation"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
