@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import androidx.car.app.connection.CarConnection
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.media3.common.ForwardingPlayer
@@ -28,8 +27,7 @@ import com.cappielloantonio.tempo.util.Preferences
 class AutoLyrics(context: Context) {
     private val handler = Handler(Looper.getMainLooper())
     private val tick = Runnable { onTick() }
-    private val carConnection = CarConnection(context.applicationContext).type
-    private val carObserver = Observer<Int> { onCarConnection(it == CarConnection.CONNECTION_TYPE_PROJECTION) }
+    private val carConnection = CarConnectionMonitor(context) { onCarConnection(it) }
 
     private var player: VersePlayer? = null
     private var connected = false
@@ -42,10 +40,6 @@ class AutoLyrics(context: Context) {
     private var request: LiveData<LyricsList>? = null
     private val lyricsObserver = Observer<LyricsList> { onLyrics(it) }
 
-    init {
-        carConnection.observeForever(carObserver)
-    }
-
     /** Il player da dare alla sessione al posto di [newPlayer]. */
     fun wrap(newPlayer: Player): Player {
         resetTrack(null)
@@ -53,7 +47,7 @@ class AutoLyrics(context: Context) {
     }
 
     fun release() {
-        carConnection.removeObserver(carObserver)
+        carConnection.release()
         handler.removeCallbacks(tick)
         resetTrack(null)
         player = null
