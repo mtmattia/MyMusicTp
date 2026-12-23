@@ -217,6 +217,12 @@ open class MediaLibrarySessionCallback(
         }, MoreExecutors.directExecutor())
     }
 
+    @OptIn(UnstableApi::class)
+    override fun onPlaybackResumption(
+        mediaSession: MediaSession,
+        controller: MediaSession.ControllerInfo
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = QueueKeeper.resume()
+
     override fun onSearch(
         session: MediaLibraryService.MediaLibrarySession,
         browser: MediaSession.ControllerInfo,
