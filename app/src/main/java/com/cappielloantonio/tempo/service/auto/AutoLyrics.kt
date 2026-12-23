@@ -83,7 +83,7 @@ class AutoLyrics(context: Context) {
             val type = item?.mediaMetadata?.extras?.getString("type")
             if (mediaId != null && type == Constants.MEDIA_TYPE_MUSIC) requestLyrics()
 
-            if (verses.isNotEmpty()) player.setVerse(VerseSplitter.verseAt(verses, player.currentPosition + offsetMs))
+            if (verses.isNotEmpty()) player.setVerse(VerseSplitter.verseAt(verses, player.currentPosition + offsetMs + LEAD_MS))
         }
         handler.postDelayed(tick, if (verses.isNotEmpty() && player?.isPlaying == true) ACTIVE_TICK_MS else IDLE_TICK_MS)
     }
@@ -163,6 +163,8 @@ class AutoLyrics(context: Context) {
 
     companion object {
         private const val EXTRA_ORIGINAL_ARTIST = "autoLyricsOriginalArtist"
+        // Anticipo sul canto, per avere il tempo di leggere il verso
+        private const val LEAD_MS = 500L
         private const val ACTIVE_TICK_MS = 200L
         private const val IDLE_TICK_MS = 1_000L
         private const val RETRY_MS = 20_000L
