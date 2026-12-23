@@ -128,6 +128,7 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
         mediaLibrarySession =
                 MediaLibrarySession.Builder(this, player, createLibrarySessionCallback())
                         .setSessionActivity(sessionActivityPendingIntent)
+                        .setBitmapLoader(SessionArtworkLoader.create(this))
                         .build()
     }
 
