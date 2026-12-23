@@ -54,6 +54,7 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
         initializePlayerListener()
 
         setPlayer(null, player)
+        QueueKeeper.restore(player) { isReleased }
     }
 
     override fun onGetSession(controllerInfo: ControllerInfo): MediaLibrarySession {
