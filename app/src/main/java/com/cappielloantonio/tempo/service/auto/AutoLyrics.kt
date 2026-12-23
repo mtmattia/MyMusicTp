@@ -16,6 +16,7 @@ import com.cappielloantonio.tempo.repository.OpenRepository
 import com.cappielloantonio.tempo.subsonic.models.LyricsList
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.OpenSubsonicExtensionsUtil
+import com.cappielloantonio.tempo.util.Preferences
 
 /**
  * Con Android Auto collegato mostra il verso corrente accanto all'artista ("Artista - verso").
@@ -72,7 +73,10 @@ class AutoLyrics(context: Context) {
 
     private fun onTick() {
         val player = player
-        if (player != null) {
+        if (!Preferences.isAutoLyricsEnabled()) {
+            resetTrack(null)
+            player?.clearVerse()
+        } else if (player != null) {
             val item = player.currentMediaItem
             if (item?.mediaId != mediaId) resetTrack(item?.mediaId)
 
