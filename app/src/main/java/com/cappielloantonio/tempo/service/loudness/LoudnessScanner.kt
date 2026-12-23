@@ -13,6 +13,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -147,6 +148,7 @@ class LoudnessScanner private constructor(context: Context, private val player: 
             var frame = FloatArray(0)
             var encoding = C.ENCODING_PCM_16BIT
             var inputEnded = false
+            var lastTimeUs = C.TIME_UNSET
 
             val deadline = SystemClock.elapsedRealtime() + MAX_SCAN_MS
             while (!released && SystemClock.elapsedRealtime() < deadline) {
@@ -154,12 +156,15 @@ class LoudnessScanner private constructor(context: Context, private val player: 
                     val index = codec.dequeueInputBuffer(CODEC_TIMEOUT_US)
                     if (index >= 0) {
                         val size = extractor.readSampleData(codec.getInputBuffer(index)!!, 0)
-                        // A fine file FlacExtractor dà campioni vuoti all'infinito invece di -1.
-                        if (size <= 0) {
+                        val timeUs = extractor.sampleTime
+                        // A fine file FlacExtractor ripete all'infinito l'ultimo campione invece di dare -1.
+                        val repeated = mime == MimeTypes.AUDIO_FLAC && timeUs == lastTimeUs
+                        if (size <= 0 || repeated) {
                             codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             inputEnded = true
                         } else {
-                            codec.queueInputBuffer(index, 0, size, extractor.sampleTime, 0)
+                            codec.queueInputBuffer(index, 0, size, timeUs, 0)
+                            lastTimeUs = timeUs
                             extractor.advance()
                         }
                     }
