@@ -185,8 +185,11 @@ public class TvContent extends FrameLayout {
         if (blocked || waited > GIVE_UP_MS + RESTORE_MS) {
             stopWaiting();
         } else if (target != null && target.requestFocus()) {
-            stopWaiting();
             select(target);
+            // Es. "Riproduzione casuale" dell'artista si abilita quando arrivano i brani: se intanto
+            // non si preme nulla, la selezione ci passa
+            if (!restoring && waited < GIVE_UP_MS && followsDisabledButton(target)) postDelayed(retry, RETRY_MS);
+            else stopWaiting();
         } else {
             postDelayed(retry, RETRY_MS);
         }
@@ -222,6 +225,16 @@ public class TvContent extends FrameLayout {
             if (first == null) first = view;
         }
         return first != null || !acceptToolbar || views.isEmpty() || views.get(0) == this ? first : views.get(0);
+    }
+
+    private static boolean followsDisabledButton(View view) {
+        if (!(view instanceof Button)) return false;
+        ViewGroup row = (ViewGroup) view.getParent();
+        for (int i = 0; i < row.indexOfChild(view); i++) {
+            View child = row.getChildAt(i);
+            if (child instanceof Button && child.isShown() && !child.isEnabled()) return true;
+        }
+        return false;
     }
 
     /** Elenco o pagina ancora senza elementi: selezionandolo non si vedrebbe nulla. */
