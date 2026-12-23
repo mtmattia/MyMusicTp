@@ -93,7 +93,8 @@
                     <com.cappielloantonio.tempo.ui.view.CoverSlideshowView
                         android:id="@id/tv_menu_home_cover"
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent" />
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="148dp" />
 
                     <View
                         android:layout_width="match_parent"
@@ -138,7 +139,8 @@
                     <com.cappielloantonio.tempo.ui.view.CoverSlideshowView
                         android:id="@id/tv_menu_library_cover"
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent" />
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="148dp" />
 
                     <View
                         android:layout_width="match_parent"
@@ -183,7 +185,8 @@
                     <com.cappielloantonio.tempo.ui.view.CoverSlideshowView
                         android:id="@id/tv_menu_download_cover"
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent" />
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="148dp" />
 
                     <View
                         android:layout_width="match_parent"
