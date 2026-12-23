@@ -96,7 +96,7 @@ class LoudnessScanner private constructor(context: Context, private val player: 
         executor.execute {
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
             try {
-                measure(uri, songId)?.let { LoudnessStore.put(songId, it) }
+                measure(uri, songId, duration)?.let { LoudnessStore.put(songId, it) }
             } catch (e: Exception) {
                 // Formato che il telefono non decodifica o rete assente: ci pensa la misura dal vivo.
                 Log.w(TAG, "Volume non misurato per $songId", e)
@@ -114,7 +114,7 @@ class LoudnessScanner private constructor(context: Context, private val player: 
         return DownloadUtil.getDownloadTracker(context).getCompletedDownloadRequest(item.mediaId)?.uri == uri
     }
 
-    private fun measure(uri: Uri, songId: String): Float? {
+    private fun measure(uri: Uri, songId: String, durationSeconds: Int): Float? {
         val extractor = MediaExtractorCompat(SongExtractorsFactory(songId), DownloadUtil.getDataSourceFactory(context))
         try {
             extractor.setDataSource(uri.toString())
@@ -126,7 +126,9 @@ class LoudnessScanner private constructor(context: Context, private val player: 
                 val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
                 if (!mime.startsWith("audio/")) continue
                 extractor.selectTrack(track)
-                return decode(extractor, format, mime)
+                val meter = decode(extractor, format, mime) ?: return null
+                // Se la rete cade, per l'extractor il file è finito: una misura a metà non va salvata.
+                return if (meter.measuredSeconds >= durationSeconds * MIN_MEASURED_PART) meter.integrated() else null
             }
             return null
         } finally {
@@ -134,7 +136,7 @@ class LoudnessScanner private constructor(context: Context, private val player: 
         }
     }
 
-    private fun decode(extractor: MediaExtractorCompat, format: MediaFormat, mime: String): Float? {
+    private fun decode(extractor: MediaExtractorCompat, format: MediaFormat, mime: String): LoudnessMeter? {
         val codec = MediaCodec.createDecoderByType(mime)
         try {
             codec.configure(format, null, null, 0)
@@ -180,7 +182,7 @@ class LoudnessScanner private constructor(context: Context, private val player: 
                     buffer.limit(info.offset + info.size)
                     add(buffer.slice().order(ByteOrder.nativeOrder()), encoding, frame, meter!!)
                     codec.releaseOutputBuffer(index, false)
-                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return meter.integrated()
+                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return meter
                 }
             }
             return null
@@ -215,6 +217,7 @@ class LoudnessScanner private constructor(context: Context, private val player: 
         private const val FIRST_CHECK_MS = 2_000L
         private const val RETRY_MS = 5_000L
         private const val SAFE_BUFFER_MS = 20_000L
+        private const val MIN_MEASURED_PART = 0.9f
         private const val MAX_SCAN_MS = 5 * 60_000L
         private const val CODEC_TIMEOUT_US = 10_000L
         private const val MAX_DURATION_SECONDS = 15 * 60
