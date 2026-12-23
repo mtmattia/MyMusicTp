@@ -61,6 +61,8 @@
         <item name="tabTextAppearance">@style/TextAppearance.Tempo.TvTab</item>
         <item name="tabMinWidth">176dp</item>
         <item name="tabMaxWidth">280dp</item>
+        <!-- Lo sfondo della selezione resta dentro il suo bordo -->
+        <item name="tabUnboundedRipple">false</item>
     </style>
 
     <style name="TextAppearance.Tempo.TvTab" parent="TextAppearance.Material3.TitleLarge">

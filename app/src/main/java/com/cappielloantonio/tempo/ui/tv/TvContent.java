@@ -17,6 +17,7 @@ import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.widget.NestedScrollView;
 import androidx.navigation.FloatingWindow;
 import androidx.navigation.NavBackStackEntry;
 import androidx.navigation.NavController;
@@ -37,13 +38,14 @@ import java.util.Map;
  * riparte dall'elemento lasciato, e la freccia sinistra dal bordo apre il menu.
  */
 public class TvContent extends FrameLayout {
-    private static final long RESTORE_MS = 2500;
+    private static final long RESTORE_MS = 4000;
     private static final long GIVE_UP_MS = 8000;
     private static final long RETRY_MS = 100;
     private static final long KEY_MS = 400;
 
     private final Map<String, List<Integer>> savedPaths = new HashMap<>();
     private List<Integer> currentPath;
+    private View currentView;
     private String currentEntry;
     private long lastKeyAt;
     private boolean keyRepeated;
@@ -54,18 +56,24 @@ public class TvContent extends FrameLayout {
     private final Runnable retry = this::tryFocus;
 
     private final ViewTreeObserver.OnGlobalFocusChangeListener focusListener = (oldFocus, newFocus) -> {
-        if (newFocus == this) return;
-        if (newFocus != null && isInside(newFocus)) {
-            if (!pending) currentPath = pathOf(newFocus);
-            return;
-        }
-        // La lista si è ricaricata e l'elemento selezionato è sparito, senza che si sia premuto nulla
-        if (oldFocus == null || pending || SystemClock.uptimeMillis() - lastKeyAt < KEY_MS) return;
+        if (newFocus == this || isMenuOpen()) return;
+        // Quando un elenco si svuota oldFocus arriva nullo: l'elemento lasciato va ricordato qui
+        View left = currentView;
         List<Integer> path = currentPath;
+        if (newFocus != null && isInside(newFocus) && !pending) select(newFocus);
+        // Se la lista si è ricaricata l'elemento selezionato è sparito, senza che si sia premuto nulla:
+        // la selezione, ovunque sia finita, torna nello stesso posto
+        if (left == null || left == newFocus || path == null || pending || SystemClock.uptimeMillis() - lastKeyAt < KEY_MS) return;
+        String entry = currentEntry;
         post(() -> {
-            if (!pending && path != null && !hasFocus() && !oldFocus.isAttachedToWindow()) expectFocus(path);
+            // La lista riusa le sue viste: quella di prima può essere ancora lì, ma per un'altra riga
+            boolean gone = !left.isAttachedToWindow() || !path.equals(pathOf(left));
+            if (!pending && gone && entry != null && entry.equals(currentEntry)) expectFocus(path);
         });
     };
+
+    private final Runnable keepVisible = this::showFocused;
+    private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = this::showFocused;
 
     public TvContent(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
@@ -75,21 +83,41 @@ public class TvContent extends FrameLayout {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         getViewTreeObserver().addOnGlobalFocusChangeListener(focusListener);
+        getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
     }
 
     @Override
     protected void onDetachedFromWindow() {
         getViewTreeObserver().removeOnGlobalFocusChangeListener(focusListener);
+        getViewTreeObserver().removeOnGlobalLayoutListener(layoutListener);
         stopWaiting();
+        removeCallbacks(keepVisible);
         super.onDetachedFromWindow();
+    }
+
+    /** Le righe caricate sopra spingono in basso l'elemento selezionato: la pagina lo segue. */
+    private void showFocused() {
+        if (pending || SystemClock.uptimeMillis() - lastKeyAt < KEY_MS) return;
+        View focused = findFocus();
+        if (focused == null || focused.getHeight() == 0) return;
+        Rect visible = new Rect();
+        boolean shown = focused.getGlobalVisibleRect(visible);
+        if (!shown || visible.height() < Math.min(focused.getHeight(), getHeight() / 2))
+            focused.requestRectangleOnScreen(new Rect(0, 0, focused.getWidth(), focused.getHeight()), true);
     }
 
     /** Da chiamare per ogni tasto: se la persona si sta già muovendo, la selezione non va toccata. */
     public void onKey(KeyEvent event) {
         if (event.getAction() != KeyEvent.ACTION_DOWN) return;
-        lastKeyAt = SystemClock.uptimeMillis();
         keyRepeated = event.getRepeatCount() > 0;
         stopWaiting();
+        // Contano solo le frecce: dopo Indietro la pagina si ricarica e la selezione va seguita
+        int code = event.getKeyCode();
+        if (code < KeyEvent.KEYCODE_DPAD_UP || code > KeyEvent.KEYCODE_DPAD_RIGHT) return;
+        lastKeyAt = SystemClock.uptimeMillis();
+        // Se le righe si sono spostate mentre si premeva, si controlla a tasti fermi
+        removeCallbacks(keepVisible);
+        postDelayed(keepVisible, KEY_MS + 100);
     }
 
     public void onDestinationChanged(NavController controller, NavDestination destination) {
@@ -101,6 +129,7 @@ public class TvContent extends FrameLayout {
         if (currentEntry != null && currentPath != null) savedPaths.put(currentEntry, currentPath);
         currentEntry = entry.getId();
         currentPath = null;
+        currentView = null;
 
         expectFocus(savedPaths.remove(currentEntry));
     }
@@ -122,6 +151,11 @@ public class TvContent extends FrameLayout {
         if (!gainFocus) post(() -> {
             if (!isFocused()) setFocusable(false);
         });
+    }
+
+    private void select(View view) {
+        currentView = view;
+        currentPath = pathOf(view);
     }
 
     private void expectFocus(@Nullable List<Integer> path) {
@@ -152,10 +186,27 @@ public class TvContent extends FrameLayout {
             stopWaiting();
         } else if (target != null && target.requestFocus()) {
             stopWaiting();
-            currentPath = pathOf(target);
+            select(target);
         } else {
             postDelayed(retry, RETRY_MS);
         }
+    }
+
+    /**
+     * Dalla barra del brano si entra sempre nella pagina, anche quando i suoi
+     * pochi elementi non sono allineati (es. le Impostazioni in Download vuota).
+     */
+    @Nullable
+    View enterFrom(View focused, @Nullable View found) {
+        if (found != null && found != focused && isInside(found) && !isEmptyContainer(found)) return found;
+        View first = firstOfPage(true);
+        return first != null ? first : found;
+    }
+
+    /** Su dalla barra del brano in corso: true se la selezione è passata alla pagina. */
+    public boolean enterFromPlayerBar(View focused) {
+        View target = enterFrom(focused, focused.focusSearch(FOCUS_UP));
+        return target != null && isInside(target) && target.requestFocus(FOCUS_UP);
     }
 
     /** Il pulsante principale (Riproduci) se c'è, altrimenti il primo elemento sotto la barra in alto. */
@@ -164,11 +215,18 @@ public class TvContent extends FrameLayout {
         addFocusables(views, FOCUS_DOWN, FOCUSABLES_ALL);
         View first = null;
         for (View view : views) {
-            if (view == this || view.getWidth() == 0 || view instanceof RecyclerView || isInToolbar(view)) continue;
-            if (view instanceof Button && !(view instanceof CompoundButton)) return view;
+            // "Riorganizza" sta in fondo alla Home, ma finché le righe non sono caricate è il solo elemento
+            if (view == this || view.getWidth() == 0 || view instanceof RecyclerView || view instanceof NestedScrollView
+                    || view.getId() == R.id.home_sector_rearrangement_button || isInToolbar(view)) continue;
+            if (view instanceof Button && !(view instanceof CompoundButton) && view.getGlobalVisibleRect(new Rect())) return view;
             if (first == null) first = view;
         }
         return first != null || !acceptToolbar || views.isEmpty() || views.get(0) == this ? first : views.get(0);
+    }
+
+    /** Elenco o pagina ancora senza elementi: selezionandolo non si vedrebbe nulla. */
+    private static boolean isEmptyContainer(View view) {
+        return view instanceof NestedScrollView || (view instanceof RecyclerView && ((RecyclerView) view).getChildCount() == 0);
     }
 
     private static boolean isInToolbar(View view) {
@@ -189,7 +247,7 @@ public class TvContent extends FrameLayout {
     private List<Integer> pathOf(View view) {
         List<Integer> path = new ArrayList<>();
         View child = view;
-        while (child != this) {
+        while (child != null && child != this) {
             ViewParent parent = child.getParent();
             if (!(parent instanceof ViewGroup)) return null;
             int step = parent instanceof RecyclerView
@@ -246,6 +304,11 @@ public class TvContent extends FrameLayout {
         return direction == FOCUS_UP || direction == FOCUS_RIGHT ? focused : super.focusSearch(focused, direction);
     }
 
+    private boolean isMenuOpen() {
+        TvMenu menu = getRootView().findViewById(R.id.tv_menu);
+        return menu != null && menu.isOpen();
+    }
+
     /** Tenendo premuto sinistra si arriva a inizio riga: per il menu serve una pressione in più. */
     private View openMenu(View focused) {
         View item = keyRepeated ? null : ((TvMenu) getRootView().findViewById(R.id.tv_menu)).open();
@@ -255,6 +318,11 @@ public class TvContent extends FrameLayout {
     /** Come FocusFinder, ma a destra e a sinistra non salta a elementi di un'altra riga. */
     static View find(ViewGroup root, View focused, int direction) {
         View next = FocusFinder.getInstance().findNextFocus(root, focused, direction);
+        while (next != null && isEmptyContainer(next)) {
+            // Copre gli elementi veri della pagina (es. "nascondi la sezione" in Podcast): si cerca oltre
+            next.setFocusable(false);
+            next = FocusFinder.getInstance().findNextFocus(root, focused, direction);
+        }
         if (next == null || next == focused) return null;
         if (direction != FOCUS_LEFT && direction != FOCUS_RIGHT) return next;
         int chosen = direction == FOCUS_LEFT ? focused.getNextFocusLeftId() : focused.getNextFocusRightId();

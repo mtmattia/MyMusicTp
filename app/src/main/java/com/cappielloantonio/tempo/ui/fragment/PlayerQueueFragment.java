@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.ui.fragment;
 import androidx.core.os.BundleCompat;
 import android.content.ComponentName;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -56,8 +57,16 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         initQueueRecyclerView();
 
         // Nascosto dallo scorrimento il pulsante resterebbe selezionabile col telecomando
-        if (TvUtil.isTv(requireContext()))
+        if (TvUtil.isTv(requireContext())) {
             ((CoordinatorLayout.LayoutParams) bind.playerShuffleQueueFab.getLayoutParams()).setBehavior(null);
+            // Le righe passano sotto il pulsante: per il sistema a sinistra non c'è nulla
+            bind.playerShuffleQueueFab.setOnKeyListener((fab, keyCode, event) -> {
+                if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT || event.getAction() != KeyEvent.ACTION_DOWN) return false;
+                View row = playerSongQueueAdapter.getLastFocusedRow();
+                if (row == null || !row.isAttachedToWindow() || !row.requestFocus()) focusCurrentSong();
+                return true;
+            });
+        }
 
         return TvPage.wrap(view);
     }
@@ -120,6 +129,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         bind.playerQueueRecyclerView.setAdapter(playerSongQueueAdapter);
         playerBottomSheetViewModel.getQueueSong().observe(getViewLifecycleOwner(), queue -> {
             if (queue != null) {
+                keepTvFocus();
                 playerSongQueueAdapter.setItems(queue.stream().map(item -> (Child) item).collect(Collectors.toList()));
             }
         });
@@ -227,7 +237,27 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         }
     }
 
+    /** Da chiamare prima di ricaricare la lista: su TV la riga selezionata la perderebbe. */
+    private void keepTvFocus() {
+        if (!TvUtil.isTv(requireContext())) return;
+        RecyclerView list = bind.playerQueueRecyclerView;
+        View row = list.getFocusedChild();
+        int position = row != null ? list.getChildAdapterPosition(row) : RecyclerView.NO_POSITION;
+        if (position != RecyclerView.NO_POSITION) restoreTvFocus(position, 10);
+    }
+
+    /** Le ricariche possono arrivare più di una alla volta: si controlla per un secondo. */
+    private void restoreTvFocus(int position, int attempts) {
+        bind.playerQueueRecyclerView.postDelayed(() -> {
+            if (bind == null) return;
+            RecyclerView.ViewHolder holder = bind.playerQueueRecyclerView.findViewHolderForAdapterPosition(position);
+            if (holder != null && bind.getRoot().getRootView().findFocus() == null) holder.itemView.requestFocus();
+            if (attempts > 1) restoreTvFocus(position, attempts - 1);
+        }, 100);
+    }
+
     private void updateNowPlayingItem() {
+        keepTvFocus();
         playerSongQueueAdapter.notifyDataSetChanged();
     }
 

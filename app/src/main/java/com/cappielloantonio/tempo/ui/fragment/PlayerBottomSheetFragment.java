@@ -72,6 +72,8 @@ public class PlayerBottomSheetFragment extends Fragment {
             // I pulsanti stanno dentro la barra: da soli non sarebbero raggiungibili
             bind.playerHeaderLayout.getRoot().setNextFocusRightId(R.id.player_header_button);
             bind.playerHeaderLayout.playerHeaderButton.setNextFocusLeftId(R.id.player_header_layout);
+            // Ultimo pulsante: a destra non c'è altro, altrimenti salta a un elemento della pagina
+            bind.playerHeaderLayout.playerHeaderNextMediaButton.setNextFocusRightId(R.id.player_header_next_media_button);
             // Da chiuso il player intero è trasparente ma presente: si apre dalla barra
             if (!((MainActivity) requireActivity()).isBottomSheetExpanded())
                 bind.playerBodyLayout.getRoot().setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);

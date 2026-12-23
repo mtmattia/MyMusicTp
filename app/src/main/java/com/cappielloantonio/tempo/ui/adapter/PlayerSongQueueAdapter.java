@@ -38,12 +38,24 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
         this.songs = Collections.emptyList();
     }
 
+    /** Ultima riga selezionata col telecomando, dove tornare dal tasto casuale. */
+    private View lastFocusedRow;
+
+    public View getLastFocusedRow() {
+        return lastFocusedRow;
+    }
+
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         ItemPlayerQueueSongBinding view = ItemPlayerQueueSongBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
         // Su TV il tasto casuale si raggiunge da ogni riga, non solo dall'ultima
-        if (TvUtil.isTv(parent.getContext())) view.getRoot().setNextFocusRightId(R.id.player_shuffle_queue_fab);
+        if (TvUtil.isTv(parent.getContext())) {
+            view.getRoot().setNextFocusRightId(R.id.player_shuffle_queue_fab);
+            view.getRoot().setOnFocusChangeListener((row, hasFocus) -> {
+                if (hasFocus) lastFocusedRow = row;
+            });
+        }
         return new ViewHolder(view);
     }
 

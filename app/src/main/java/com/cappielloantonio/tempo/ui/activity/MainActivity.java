@@ -436,8 +436,9 @@ public class MainActivity extends BaseActivity {
         if (!artistId.equals(tvMenuArtist)) return;
         java.util.LinkedHashSet<String> covers = new java.util.LinkedHashSet<>();
         covers.add(artistCoverId);
-        covers.add(songCoverId);
         if (albums != null) for (AlbumID3 album : albums) covers.add(album.getCoverArtId());
+        // La copertina del brano è di solito quella di un album, ma con un altro id: si vedrebbe doppia
+        if (albums == null || albums.isEmpty()) covers.add(songCoverId);
         covers.remove(null);
         tvMenu.setCovers(new java.util.ArrayList<>(covers));
     }
@@ -459,6 +460,9 @@ public class MainActivity extends BaseActivity {
                 tvMenu.openAndFocus();
                 return true;
             }
+            View bar = findViewById(R.id.player_header_layout);
+            if (event.getAction() == android.view.KeyEvent.ACTION_DOWN && event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_UP
+                    && bar != null && bar.hasFocus() && !isBottomSheetExpanded() && tvContent.enterFromPlayerBar(bar.findFocus())) return true;
         }
         return super.dispatchKeyEvent(event);
     }

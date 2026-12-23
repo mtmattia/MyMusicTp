@@ -78,6 +78,8 @@ public final class TvFocus {
         if (!(view instanceof ViewGroup)) return;
         ViewGroup group = (ViewGroup) view;
         group.setTouchscreenBlocksFocus(false);
+        // Un elenco ancora vuoto prenderebbe la selezione senza mostrarla: la prendono solo le sue righe
+        if (group instanceof RecyclerView) group.setFocusable(false);
         for (int i = 0; i < group.getChildCount(); i++) unblockFocus(group.getChildAt(i));
     }
 
