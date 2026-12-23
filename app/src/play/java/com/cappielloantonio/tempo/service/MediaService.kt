@@ -19,6 +19,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession.ControllerInfo
 import com.cappielloantonio.tempo.repository.AutomotiveRepository
+import com.cappielloantonio.tempo.service.auto.AutoLyrics
 import com.cappielloantonio.tempo.ui.activity.MainActivity
 import com.cappielloantonio.tempo.service.loudness.LoudnessScanner
 import com.cappielloantonio.tempo.service.loudness.SongExtractorsFactory
@@ -40,6 +41,7 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
     private var loudnessScanner: LoudnessScanner? = null
     private lateinit var castPlayer: CastPlayer
     private lateinit var mediaLibrarySession: MediaLibrarySession
+    private lateinit var autoLyrics: AutoLyrics
     private lateinit var librarySessionCallback: MediaLibrarySessionCallback
     private val castExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private var isReleased = false
@@ -126,6 +128,7 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
                     getPendingIntent(0, FLAG_IMMUTABLE or FLAG_UPDATE_CURRENT)
                 }
 
+        autoLyrics = AutoLyrics(this)
         mediaLibrarySession =
                 MediaLibrarySession.Builder(this, player, createLibrarySessionCallback())
                         .setSessionActivity(sessionActivityPendingIntent)
@@ -239,7 +242,7 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
     private fun setPlayer(oldPlayer: Player?, newPlayer: Player) {
         if (oldPlayer === newPlayer) return
         oldPlayer?.stop()
-        mediaLibrarySession.player = newPlayer
+        mediaLibrarySession.player = autoLyrics.wrap(newPlayer)
         SleepTimer.attach(this, newPlayer)
     }
 
@@ -251,6 +254,7 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
         playbackRecovery?.release()
         loudnessScanner?.release()
         SleepTimer.release()
+        autoLyrics.release()
         player.release()
         mediaLibrarySession.release()
         automotiveRepository.deleteMetadata()

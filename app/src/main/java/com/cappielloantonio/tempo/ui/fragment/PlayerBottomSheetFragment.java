@@ -28,6 +28,7 @@ import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.util.CoverPaletteUtil;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.service.MediaService;
+import com.cappielloantonio.tempo.service.auto.AutoLyrics;
 import com.cappielloantonio.tempo.subsonic.models.PlayQueue;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.fragment.pager.PlayerControllerVerticalPager;
@@ -138,6 +139,7 @@ public class PlayerBottomSheetFragment extends Fragment {
         mediaBrowser.addListener(new Player.Listener() {
             @Override
             public void onMediaMetadataChanged(@NonNull MediaMetadata mediaMetadata) {
+                if (AutoLyrics.hasVerse(mediaMetadata)) return;
                 setMediaControllerUI(mediaBrowser);
                 setMetadata(mediaMetadata);
                 setContentDuration(mediaBrowser.getContentDuration());
