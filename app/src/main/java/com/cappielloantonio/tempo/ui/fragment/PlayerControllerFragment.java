@@ -33,6 +33,7 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.InnerFragmentPlayerControllerBinding;
 import com.cappielloantonio.tempo.service.MediaService;
 import com.cappielloantonio.tempo.service.SleepTimer;
+import com.cappielloantonio.tempo.service.auto.AutoLyrics;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.dialog.RatingDialog;
 import com.cappielloantonio.tempo.ui.dialog.SleepTimerDialog;
@@ -216,12 +217,13 @@ public class PlayerControllerFragment extends Fragment {
 
     private void setMediaControllerListener(MediaBrowser mediaBrowser) {
         setMediaControllerUI(mediaBrowser);
-        setMetadata(mediaBrowser.getMediaMetadata());
-        setMediaInfo(mediaBrowser.getMediaMetadata());
+        setMetadata(AutoLyrics.withoutVerse(mediaBrowser.getMediaMetadata()));
+        setMediaInfo(AutoLyrics.withoutVerse(mediaBrowser.getMediaMetadata()));
 
         mediaBrowser.addListener(new Player.Listener() {
             @Override
             public void onMediaMetadataChanged(@NonNull MediaMetadata mediaMetadata) {
+                if (AutoLyrics.hasVerse(mediaMetadata)) return;
                 setMediaControllerUI(mediaBrowser);
                 setMetadata(mediaMetadata);
                 setMediaInfo(mediaMetadata);
