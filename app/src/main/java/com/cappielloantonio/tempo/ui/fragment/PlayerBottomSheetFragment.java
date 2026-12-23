@@ -93,6 +93,8 @@ public class PlayerBottomSheetFragment extends Fragment {
 
     @Override
     public void onStop() {
+        // Altrimenti continua ogni secondo e tiene in memoria la schermata chiusa
+        if (progressBarHandler != null) progressBarHandler.removeCallbacks(progressBarRunnable);
         releaseMediaBrowser();
         super.onStop();
     }
@@ -333,11 +335,8 @@ public class PlayerBottomSheetFragment extends Fragment {
     }
 
     private void runProgressBarHandler(boolean isPlaying) {
-        if (isPlaying) {
-            progressBarHandler.postDelayed(progressBarRunnable, 1000);
-        } else {
-            progressBarHandler.removeCallbacks(progressBarRunnable);
-        }
+        progressBarHandler.removeCallbacks(progressBarRunnable);
+        if (isPlaying) progressBarHandler.postDelayed(progressBarRunnable, 1000);
     }
 
     private void setHeaderBookmarksButton() {
