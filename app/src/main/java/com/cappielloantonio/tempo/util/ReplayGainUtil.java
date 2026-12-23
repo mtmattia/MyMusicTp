@@ -109,7 +109,8 @@ public class ReplayGainUtil {
     }
 
     private static void applyReplayGain(ExoPlayer player, List<ReplayGain> gains) {
-        if (Objects.equals(Preferences.getReplayGainMode(), "disabled") || gains == null || gains.isEmpty()) {
+        // Con il volume uniforme ci pensa UniformVolumeProcessor: qui si correggerebbe due volte.
+        if (Preferences.isUniformVolumeEnabled() || Objects.equals(Preferences.getReplayGainMode(), "disabled") || gains == null || gains.isEmpty()) {
             setNoReplayGain(player);
             return;
         }

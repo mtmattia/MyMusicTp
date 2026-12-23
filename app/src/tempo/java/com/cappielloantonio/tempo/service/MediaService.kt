@@ -20,6 +20,8 @@ import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession.ControllerInfo
 import com.cappielloantonio.tempo.repository.AutomotiveRepository
 import com.cappielloantonio.tempo.ui.activity.MainActivity
+import com.cappielloantonio.tempo.service.loudness.LoudnessScanner
+import com.cappielloantonio.tempo.service.loudness.SongExtractorsFactory
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.DownloadUtil
 import com.cappielloantonio.tempo.util.Preferences
@@ -35,6 +37,7 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
     private lateinit var automotiveRepository: AutomotiveRepository
     private lateinit var player: ExoPlayer
     private var playbackRecovery: PlaybackRecovery? = null
+    private var loudnessScanner: LoudnessScanner? = null
     private lateinit var castPlayer: CastPlayer
     private lateinit var mediaLibrarySession: MediaLibrarySession
     private lateinit var librarySessionCallback: MediaLibrarySessionCallback
@@ -47,6 +50,7 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
         initializeRepository()
         initializePlayer()
         playbackRecovery = PlaybackRecovery.attach(this, player)
+        loudnessScanner = LoudnessScanner.attach(this, player)
         initializeCastPlayer()
         initializeMediaLibrarySession()
         initializePlayerListener()
@@ -245,6 +249,7 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
         if (this::castPlayer.isInitialized) castPlayer.setSessionAvailabilityListener(null)
         if (this::castPlayer.isInitialized) castPlayer.release()
         playbackRecovery?.release()
+        loudnessScanner?.release()
         SleepTimer.release()
         player.release()
         mediaLibrarySession.release()
@@ -255,7 +260,7 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
     private fun getRenderersFactory() = DownloadUtil.buildPlaybackRenderersFactory(this)
 
     private fun getMediaSourceFactory() =
-            DefaultMediaSourceFactory(this).setDataSourceFactory(DownloadUtil.getDataSourceFactory(this))
+            DefaultMediaSourceFactory(DownloadUtil.getDataSourceFactory(this), SongExtractorsFactory())
 
     override fun onCastSessionAvailable() {
         setPlayer(player, castPlayer)
