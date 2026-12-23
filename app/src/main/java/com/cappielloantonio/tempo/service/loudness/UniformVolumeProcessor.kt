@@ -54,7 +54,7 @@ class UniformVolumeProcessor : BaseAudioProcessor() {
         frame = FloatArray(format.channelCount)
         wholeSong = true
         secondsAtLastUpdate = 0f
-        liveGainDb = VolumeLeveler.liveGainFor(VolumeLeveler.ASSUMED_LUFS)
+        liveGainDb = VolumeLeveler.liveGainFor(VolumeLeveler.ASSUMED_LUFS, 0f)
         leveler = VolumeLeveler(format.sampleRate)
         leveler.jumpTo(targetDb())
     }
@@ -122,7 +122,7 @@ class UniformVolumeProcessor : BaseAudioProcessor() {
         val seconds = meter.measuredSeconds
         if (seconds >= FIRST_ESTIMATE_SECONDS && seconds - secondsAtLastUpdate >= 1f) {
             secondsAtLastUpdate = seconds
-            meter.integrated()?.let { liveGainDb = VolumeLeveler.liveGainFor(it) }
+            meter.integrated()?.let { liveGainDb = VolumeLeveler.liveGainFor(it, seconds) }
         }
     }
 

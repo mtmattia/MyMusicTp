@@ -78,6 +78,13 @@ class UniformVolumeTest {
     }
 
     @Test
+    fun quietSongMeasuredLiveIsRaisedOverTime() {
+        assertEquals(3.9f, VolumeLeveler.liveGainFor(-26f, 3f), 0.01f)
+        assertEquals(12f, VolumeLeveler.liveGainFor(-26f, 30f), 0.01f)
+        assertEquals(-5f, VolumeLeveler.liveGainFor(-9f, 0f), 0.01f)
+    }
+
+    @Test
     fun gainTagsAreParsed() {
         assertEquals(-7.52f, LoudnessTags.gain("-7.52 dB", 1f)!!, 0.001f)
         assertEquals(3f, LoudnessTags.gain("+3 dB", 1f)!!, 0.001f)

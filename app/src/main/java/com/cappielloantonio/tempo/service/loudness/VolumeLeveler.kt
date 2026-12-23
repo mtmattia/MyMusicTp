@@ -55,7 +55,8 @@ class VolumeLeveler(private val sampleRate: Int) {
 
         private const val MAX_CUT_DB = -20f
         private const val MAX_BOOST_DB = 12f
-        private const val MAX_LIVE_BOOST_DB = 3f
+        private const val MIN_LIVE_BOOST_DB = 3f
+        private const val LIVE_BOOST_DB_PER_SECOND = 0.3f
         private const val DOWN_DB_PER_SECOND = 6f
         private const val UP_DB_PER_SECOND = 1.5f
         private const val LIMITER_RELEASE_SECONDS = 0.2f
@@ -66,9 +67,11 @@ class VolumeLeveler(private val sampleRate: Int) {
 
         /**
          * Guadagno per un brano misurato solo mentre suona. Un'introduzione tranquilla non va
-         * alzata troppo, altrimenti quando entra il resto il volume esplode.
+         * alzata troppo, altrimenti quando entra il resto il volume esplode: più a lungo si è
+         * ascoltato il brano ([seconds]), più ci si può fidare e alzarlo.
          */
-        fun liveGainFor(lufs: Float) = gainFor(lufs).coerceAtMost(MAX_LIVE_BOOST_DB)
+        fun liveGainFor(lufs: Float, seconds: Float) =
+                gainFor(lufs).coerceAtMost(MIN_LIVE_BOOST_DB + LIVE_BOOST_DB_PER_SECOND * seconds)
 
         private fun toLinear(db: Float) = 10f.pow(db / 20)
     }

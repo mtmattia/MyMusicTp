@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
+import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -145,12 +146,14 @@ class LoudnessScanner private constructor(context: Context, private val player: 
             var encoding = C.ENCODING_PCM_16BIT
             var inputEnded = false
 
-            while (!released) {
+            val deadline = SystemClock.elapsedRealtime() + MAX_SCAN_MS
+            while (!released && SystemClock.elapsedRealtime() < deadline) {
                 if (!inputEnded) {
                     val index = codec.dequeueInputBuffer(CODEC_TIMEOUT_US)
                     if (index >= 0) {
                         val size = extractor.readSampleData(codec.getInputBuffer(index)!!, 0)
-                        if (size < 0) {
+                        // A fine file FlacExtractor dà campioni vuoti all'infinito invece di -1.
+                        if (size <= 0) {
                             codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             inputEnded = true
                         } else {
@@ -212,6 +215,7 @@ class LoudnessScanner private constructor(context: Context, private val player: 
         private const val FIRST_CHECK_MS = 2_000L
         private const val RETRY_MS = 5_000L
         private const val SAFE_BUFFER_MS = 20_000L
+        private const val MAX_SCAN_MS = 5 * 60_000L
         private const val CODEC_TIMEOUT_US = 10_000L
         private const val MAX_DURATION_SECONDS = 15 * 60
 
