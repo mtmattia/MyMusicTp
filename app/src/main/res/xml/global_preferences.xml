@@ -37,6 +37,12 @@
             android:key="always_on_display" />
 
         <SwitchPreference
+            android:title="@string/settings_auto_lyrics"
+            android:defaultValue="true"
+            android:summary="@string/settings_auto_lyrics_summary"
+            android:key="auto_lyrics" />
+
+        <SwitchPreference
             android:title="@string/settings_rounded_corner"
             android:defaultValue="true"
             android:summary="@string/settings_rounded_corner_summary"
