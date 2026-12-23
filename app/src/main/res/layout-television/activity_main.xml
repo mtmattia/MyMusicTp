@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android TV: navigazione di lato, coperta dal player quando è aperto -->
+<!-- Android TV: le sezioni stanno in un menu a scomparsa, aperto con il tasto sinistra -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -24,26 +24,21 @@
             android:name="androidx.navigation.fragment.NavHostFragment"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginStart="@dimen/tv_rail_width"
+            android:layout_marginStart="24dp"
             app:defaultNavHost="true"
             app:navGraph="@navigation/nav_graph" />
 
         </com.cappielloantonio.tempo.ui.tv.TvContent>
 
-        <com.cappielloantonio.tempo.ui.tv.TvRail
-            android:id="@+id/bottom_navigation"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_gravity="start"
-            android:layout_marginVertical="16dp"
+        <!-- Segnala che a sinistra c'è un menu -->
+        <View
+            android:id="@id/tv_menu_handle"
+            android:layout_width="4dp"
+            android:layout_height="64dp"
+            android:layout_gravity="start|center_vertical"
             android:layout_marginStart="12dp"
-            android:background="@android:color/transparent"
-            android:visibility="gone"
-            app:elevation="0dp"
-            app:labelVisibilityMode="labeled"
-            app:menu="@menu/bottom_nav_menu"
-            app:menuGravity="center"
-            tools:viewBindingType="com.google.android.material.navigation.NavigationBarView" />
+            android:background="@drawable/tv_menu_handle"
+            android:visibility="gone" />
 
         <FrameLayout
             android:id="@+id/player_bottom_sheet"
@@ -52,6 +47,182 @@
             app:behavior_hideable="true"
             app:behavior_peekHeight="@dimen/bottom_sheet_behavior_peek_height"
             app:layout_behavior="@string/bottom_sheet_behavior" />
+
+        <!-- Mai visibile su TV: tiene solo la sezione scelta e fa da ancora ai messaggi in basso -->
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/bottom_navigation"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/bottom_sheet_behavior_peek_height"
+            android:layout_gravity="bottom"
+            android:visibility="invisible"
+            app:menu="@menu/bottom_nav_menu"
+            tools:viewBindingType="com.google.android.material.navigation.NavigationBarView" />
+
+        <com.cappielloantonio.tempo.ui.tv.TvMenu
+            android:id="@id/tv_menu"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#99000000"
+            android:elevation="16dp"
+            android:focusable="false"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@id/tv_menu_panel"
+                android:layout_width="380dp"
+                android:layout_height="match_parent"
+                android:background="@drawable/tv_menu_panel"
+                android:clickable="true"
+                android:focusable="false"
+                android:orientation="vertical"
+                android:paddingStart="24dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="12dp">
+
+                <androidx.cardview.widget.CardView
+                    android:id="@id/tv_menu_home"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/tv_menu_tile_height"
+                    android:layout_marginBottom="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerHighest"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp">
+
+                    <com.cappielloantonio.tempo.ui.view.CoverSlideshowView
+                        android:id="@id/tv_menu_home_cover"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/gradient_tv_menu" />
+
+                    <View
+                        android:layout_width="6dp"
+                        android:layout_height="40dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/tv_menu_selected"
+                        android:duplicateParentState="true" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:drawablePadding="16dp"
+                        android:fontFamily="@font/inter"
+                        android:gravity="center_vertical"
+                        android:paddingStart="28dp"
+                        android:paddingEnd="16dp"
+                        android:text="@string/menu_home_label"
+                        android:textColor="@color/gradientTitleColor"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        app:drawableStartCompat="@drawable/ic_home"
+                        app:drawableTint="@color/gradientTitleColor" />
+                </androidx.cardview.widget.CardView>
+
+                <androidx.cardview.widget.CardView
+                    android:id="@id/tv_menu_library"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/tv_menu_tile_height"
+                    android:layout_marginBottom="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerHighest"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp">
+
+                    <com.cappielloantonio.tempo.ui.view.CoverSlideshowView
+                        android:id="@id/tv_menu_library_cover"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/gradient_tv_menu" />
+
+                    <View
+                        android:layout_width="6dp"
+                        android:layout_height="40dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/tv_menu_selected"
+                        android:duplicateParentState="true" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:drawablePadding="16dp"
+                        android:fontFamily="@font/inter"
+                        android:gravity="center_vertical"
+                        android:paddingStart="28dp"
+                        android:paddingEnd="16dp"
+                        android:text="@string/menu_library_label"
+                        android:textColor="@color/gradientTitleColor"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        app:drawableStartCompat="@drawable/ic_graphic_eq"
+                        app:drawableTint="@color/gradientTitleColor" />
+                </androidx.cardview.widget.CardView>
+
+                <androidx.cardview.widget.CardView
+                    android:id="@id/tv_menu_download"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/tv_menu_tile_height"
+                    android:layout_marginBottom="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerHighest"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp">
+
+                    <com.cappielloantonio.tempo.ui.view.CoverSlideshowView
+                        android:id="@id/tv_menu_download_cover"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/gradient_tv_menu" />
+
+                    <View
+                        android:layout_width="6dp"
+                        android:layout_height="40dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/tv_menu_selected"
+                        android:duplicateParentState="true" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:drawablePadding="16dp"
+                        android:fontFamily="@font/inter"
+                        android:gravity="center_vertical"
+                        android:paddingStart="28dp"
+                        android:paddingEnd="16dp"
+                        android:text="@string/menu_download_label"
+                        android:textColor="@color/gradientTitleColor"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        app:drawableStartCompat="@drawable/ic_play_for_work"
+                        app:drawableTint="@color/gradientTitleColor" />
+                </androidx.cardview.widget.CardView>
+
+                <androidx.fragment.app.FragmentContainerView
+                    android:id="@id/tv_menu_settings"
+                    android:name="com.cappielloantonio.tempo.ui.tv.TvMenuSettingsFragment"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+            </LinearLayout>
+        </com.cappielloantonio.tempo.ui.tv.TvMenu>
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 

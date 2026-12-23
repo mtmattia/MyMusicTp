@@ -5,4 +5,14 @@
     <item name="tv_focus_watcher" type="id" />
     <item name="player_tv_lyrics_button" type="id" />
     <item name="tv_content" type="id" />
+    <item name="tv_menu" type="id" />
+    <item name="tv_menu_panel" type="id" />
+    <item name="tv_menu_handle" type="id" />
+    <item name="tv_menu_home" type="id" />
+    <item name="tv_menu_home_cover" type="id" />
+    <item name="tv_menu_library" type="id" />
+    <item name="tv_menu_library_cover" type="id" />
+    <item name="tv_menu_download" type="id" />
+    <item name="tv_menu_download_cover" type="id" />
+    <item name="tv_menu_settings" type="id" />
 </resources>

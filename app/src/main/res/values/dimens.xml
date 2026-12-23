@@ -12,4 +12,7 @@
     <dimen name="page_cover_max_size">4000dp</dimen>
     <dimen name="playlist_cover_max_size">4000dp</dimen>
     <integer name="catalogue_columns">2</integer>
+    <dimen name="genre_tile_height">76dp</dimen>
+    <dimen name="genre_catalogue_tile_height">96dp</dimen>
+    <dimen name="tv_menu_tile_height">88dp</dimen>
 </resources>

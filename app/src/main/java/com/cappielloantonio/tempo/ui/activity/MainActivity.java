@@ -39,12 +39,18 @@ import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog;
 import com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment;
 import com.cappielloantonio.tempo.ui.tv.TvContent;
 import com.cappielloantonio.tempo.ui.tv.TvFocus;
+import com.cappielloantonio.tempo.ui.tv.TvMenu;
+import com.cappielloantonio.tempo.ui.tv.TvMenuSettingsFragment;
 import com.cappielloantonio.tempo.ui.tv.TvUtil;
 import com.cappielloantonio.tempo.util.ConnectivityStatusMonitor;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
+import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.repository.AlbumRepository;
+import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
 import com.google.android.material.navigation.NavigationBarView;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -297,7 +303,7 @@ public class MainActivity extends BaseActivity {
     }
 
     private void animateBottomNavigation(float slideOffset, int navigationHeight) {
-        // Su TV la barra è di lato e il player aperto la copre
+        // Su TV la barra non si vede
         if (slideOffset < 0 || TvUtil.isTv(this)) return;
 
         if (navigationHeight == 0) {
@@ -326,9 +332,16 @@ public class MainActivity extends BaseActivity {
          */
         // Presente solo nel layout per TV
         tvContent = findViewById(R.id.tv_content);
+        initTvMenu();
 
         navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
-            if (tvContent != null) tvContent.onDestinationChanged(controller, destination);
+            if (tvContent != null) {
+                int page = destination.getId();
+                boolean hasMenu = page != R.id.landingFragment && page != R.id.loginFragment && page != R.id.settingsFragment;
+                tvMenu.setAvailable(hasMenu);
+                findViewById(R.id.tv_menu_handle).setVisibility(hasMenu ? View.VISIBLE : View.GONE);
+                tvContent.onDestinationChanged(controller, destination);
+            }
             if (bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED && (
                     destination.getId() == R.id.homeFragment ||
                             destination.getId() == R.id.libraryFragment ||
@@ -360,10 +373,93 @@ public class MainActivity extends BaseActivity {
     }
 
     private TvContent tvContent;
+    private TvMenu tvMenu;
+    private String tvMenuArtist;
+
+    private final OnBackPressedCallback closeTvMenu = new OnBackPressedCallback(true) {
+        @Override
+        public void handleOnBackPressed() {
+            tvMenu.close();
+        }
+    };
+
+    private void initTvMenu() {
+        tvMenu = findViewById(R.id.tv_menu);
+        if (tvMenu == null) return;
+        tvMenu.setListener(new TvMenu.Listener() {
+            @Override
+            public void onSectionChosen(int menuId) {
+                boolean alreadyThere = Objects.requireNonNull(navController.getCurrentDestination()).getId() == R.id.homeFragment
+                        && bottomNavigationView.getSelectedItemId() == menuId;
+                if (alreadyThere) {
+                    tvMenu.close();
+                    return;
+                }
+                bottomNavigationView.setSelectedItemId(menuId);
+                tvMenu.setSection(menuId);
+                tvMenu.closeToPage();
+            }
+
+            @Override
+            public void onMenuOpened(boolean open) {
+                closeTvMenu.remove();
+                if (!open) return;
+                // Registrato per ultimo ha la precedenza: Indietro chiude il menu
+                getOnBackPressedDispatcher().addCallback(MainActivity.this, closeTvMenu);
+                TvMenuSettingsFragment settings = (TvMenuSettingsFragment) fragmentManager.findFragmentById(R.id.tv_menu_settings);
+                if (settings != null) settings.refresh();
+                if (tvMenuArtist == null) setTvMenuArtist("", null);
+            }
+        });
+        tvMenu.setSection(bottomNavigationView.getSelectedItemId());
+    }
+
+    /** Dietro alle caselle del menu: foto e copertine dell'artista in ascolto, o album a caso se non suona nulla. */
+    public void setTvMenuArtist(@NonNull String artistId, String songCoverId) {
+        if (tvMenu == null || artistId.equals(tvMenuArtist)) return;
+        tvMenuArtist = artistId;
+        if (songCoverId != null) tvMenu.setCovers(java.util.Collections.singletonList(songCoverId));
+
+        if (artistId.isEmpty()) {
+            new AlbumRepository().getAlbums("random", 9, null, null).observe(this, albums -> showTvMenuCovers(artistId, null, null, albums));
+        } else {
+            new ArtistRepository().getArtist(artistId).observe(this, artist -> {
+                if (artist instanceof ArtistWithAlbumsID3) {
+                    showTvMenuCovers(artistId, artist.getCoverArtId(), songCoverId, ((ArtistWithAlbumsID3) artist).getAlbums());
+                }
+            });
+        }
+    }
+
+    private void showTvMenuCovers(String artistId, String artistCoverId, String songCoverId, java.util.List<AlbumID3> albums) {
+        // Nel frattempo può essere partito un altro artista
+        if (!artistId.equals(tvMenuArtist)) return;
+        java.util.LinkedHashSet<String> covers = new java.util.LinkedHashSet<>();
+        covers.add(artistCoverId);
+        covers.add(songCoverId);
+        if (albums != null) for (AlbumID3 album : albums) covers.add(album.getCoverArtId());
+        covers.remove(null);
+        tvMenu.setCovers(new java.util.ArrayList<>(covers));
+    }
+
+    public void openTvSettings() {
+        tvMenu.close();
+        navController.navigate(R.id.settingsFragment);
+    }
 
     @Override
     public boolean dispatchKeyEvent(android.view.KeyEvent event) {
-        if (tvContent != null) tvContent.onKey(event);
+        if (tvContent != null) {
+            tvContent.onKey(event);
+            // Dalla barra del brano in corso sinistra apre il menu, come dalle pagine
+            PlayerBottomSheetFragment player = (PlayerBottomSheetFragment) fragmentManager.findFragmentByTag("PlayerBottomSheet");
+            if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_LEFT && event.getAction() == android.view.KeyEvent.ACTION_DOWN
+                    && event.getRepeatCount() == 0 && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_COLLAPSED
+                    && player != null && player.getView() != null && player.getPlayerHeader().isFocused()) {
+                tvMenu.openAndFocus();
+                return true;
+            }
+        }
         return super.dispatchKeyEvent(event);
     }
 
@@ -437,6 +533,7 @@ public class MainActivity extends BaseActivity {
 
     /** La pagina è cambiata col dito: aggiorna la voce evidenziata in basso. */
     public void setBottomNavigationSelected(int menuId) {
+        if (tvMenu != null) tvMenu.setSection(menuId);
         if (bottomNavigationView.getSelectedItemId() == menuId) return;
         selectingFromPager = true;
         bottomNavigationView.setSelectedItemId(menuId);
@@ -444,6 +541,8 @@ public class MainActivity extends BaseActivity {
     }
 
     public void setBottomNavigationBarVisibility(boolean visibility) {
+        // Su TV al suo posto c'è il menu a scomparsa
+        if (tvMenu != null) return;
         if (visibility) {
             bottomNavigationView.setVisibility(View.VISIBLE);
         } else {
@@ -485,7 +584,7 @@ public class MainActivity extends BaseActivity {
     }
 
     private void goToHome() {
-        bottomNavigationView.setVisibility(View.VISIBLE);
+        setBottomNavigationBarVisibility(true);
 
         if (Objects.requireNonNull(navController.getCurrentDestination()).getId() == R.id.landingFragment) {
             navController.navigate(R.id.action_landingFragment_to_homeFragment);

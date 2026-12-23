@@ -187,6 +187,9 @@ public class PlayerBottomSheetFragment extends Fragment {
                     .build()
                     .into(bind.playerHeaderLayout.playerHeaderMediaCoverImage);
 
+            String artistId = mediaMetadata.extras.getString("artistId");
+            if (artistId != null) ((MainActivity) requireActivity()).setTvMenuArtist(artistId, mediaMetadata.extras.getString("coverArtId"));
+
             CoverPaletteUtil.applyAppTheme(this, mediaMetadata.extras.getString("coverArtId"),
                     bind.playerBodyLayout.playerBodyBottomSheetViewPager);
 

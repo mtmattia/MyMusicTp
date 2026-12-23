@@ -34,7 +34,7 @@ import java.util.Map;
 
 /**
  * Area delle pagine su TV. Aprendo una pagina la selezione parte dal contenuto, tornando indietro
- * riparte dall'elemento lasciato, e le frecce su e giù non finiscono sulla barra laterale.
+ * riparte dall'elemento lasciato, e la freccia sinistra dal bordo apre il menu.
  */
 public class TvContent extends FrameLayout {
     private static final long RESTORE_MS = 2500;
@@ -46,6 +46,7 @@ public class TvContent extends FrameLayout {
     private List<Integer> currentPath;
     private String currentEntry;
     private long lastKeyAt;
+    private boolean keyRepeated;
 
     private boolean pending;
     private List<Integer> pendingPath;
@@ -53,6 +54,7 @@ public class TvContent extends FrameLayout {
     private final Runnable retry = this::tryFocus;
 
     private final ViewTreeObserver.OnGlobalFocusChangeListener focusListener = (oldFocus, newFocus) -> {
+        if (newFocus == this) return;
         if (newFocus != null && isInside(newFocus)) {
             if (!pending) currentPath = pathOf(newFocus);
             return;
@@ -86,6 +88,7 @@ public class TvContent extends FrameLayout {
     public void onKey(KeyEvent event) {
         if (event.getAction() != KeyEvent.ACTION_DOWN) return;
         lastKeyAt = SystemClock.uptimeMillis();
+        keyRepeated = event.getRepeatCount() > 0;
         stopWaiting();
     }
 
@@ -99,10 +102,26 @@ public class TvContent extends FrameLayout {
         currentEntry = entry.getId();
         currentPath = null;
 
-        // Dalla barra laterale si resta sulla barra laterale
-        View focused = getRootView().findFocus();
-        if (focused != null && !isInside(focused) && isInRail(focused)) return;
         expectFocus(savedPaths.remove(currentEntry));
+    }
+
+    /**
+     * Porta la selezione all'inizio della pagina visibile appena è pronta. Nel frattempo la tiene
+     * questo contenitore: su un elemento della pagina lasciata il ViewPager2 tornerebbe indietro.
+     */
+    public void focusPage() {
+        setFocusable(true);
+        setFocusableInTouchMode(true);
+        requestFocus();
+        expectFocus(null);
+    }
+
+    @Override
+    protected void onFocusChanged(boolean gainFocus, int direction, @Nullable Rect previous) {
+        super.onFocusChanged(gainFocus, direction, previous);
+        if (!gainFocus) post(() -> {
+            if (!isFocused()) setFocusable(false);
+        });
     }
 
     private void expectFocus(@Nullable List<Integer> path) {
@@ -145,23 +164,16 @@ public class TvContent extends FrameLayout {
         addFocusables(views, FOCUS_DOWN, FOCUSABLES_ALL);
         View first = null;
         for (View view : views) {
-            if (view.getWidth() == 0 || view instanceof RecyclerView || isInToolbar(view)) continue;
+            if (view == this || view.getWidth() == 0 || view instanceof RecyclerView || isInToolbar(view)) continue;
             if (view instanceof Button && !(view instanceof CompoundButton)) return view;
             if (first == null) first = view;
         }
-        return first != null || !acceptToolbar || views.isEmpty() ? first : views.get(0);
+        return first != null || !acceptToolbar || views.isEmpty() || views.get(0) == this ? first : views.get(0);
     }
 
     private static boolean isInToolbar(View view) {
         for (ViewParent parent = view.getParent(); parent instanceof View; parent = parent.getParent()) {
             if (parent instanceof Toolbar) return true;
-        }
-        return false;
-    }
-
-    private static boolean isInRail(View view) {
-        for (ViewParent parent = view.getParent(); parent instanceof View; parent = parent.getParent()) {
-            if (parent instanceof TvRail) return true;
         }
         return false;
     }
@@ -214,13 +226,15 @@ public class TvContent extends FrameLayout {
 
     @Override
     public View focusSearch(View focused, int direction) {
+        if (focused == this) {
+            View first = firstOfPage(true);
+            return first != null ? first : direction == FOCUS_LEFT ? openMenu(focused) : focused;
+        }
         if (!isInside(focused)) return super.focusSearch(focused, direction);
         View next = find(this, focused, direction);
         if (next != null) return next;
         if (direction == FOCUS_LEFT) {
-            View rail = getRootView().findViewById(R.id.bottom_navigation);
-            View item = rail instanceof TvRail && rail.isShown() ? ((TvRail) rail).selectedItem() : null;
-            return item != null ? item : focused;
+            return openMenu(focused);
         }
         if (direction == FOCUS_DOWN) {
             // Sotto le pagine c'è solo la barra del brano in corso
@@ -230,6 +244,12 @@ public class TvContent extends FrameLayout {
             return reachable ? bar : focused;
         }
         return direction == FOCUS_UP || direction == FOCUS_RIGHT ? focused : super.focusSearch(focused, direction);
+    }
+
+    /** Tenendo premuto sinistra si arriva a inizio riga: per il menu serve una pressione in più. */
+    private View openMenu(View focused) {
+        View item = keyRepeated ? null : ((TvMenu) getRootView().findViewById(R.id.tv_menu)).open();
+        return item != null ? item : focused;
     }
 
     /** Come FocusFinder, ma a destra e a sinistra non salta a elementi di un'altra riga. */

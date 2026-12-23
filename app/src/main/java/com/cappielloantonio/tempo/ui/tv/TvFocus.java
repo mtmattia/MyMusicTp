@@ -118,7 +118,7 @@ public final class TvFocus {
         if (!view.isFocused()) view.requestFocus();
         // Nel frattempo il bordo può essere già stato messo da una chiamata annidata
         if (current != null || !view.isFocused()) return;
-        if (view instanceof EditText || view instanceof RecyclerView || view instanceof NestedScrollView || view instanceof ViewPager2) return;
+        if (view instanceof EditText || view instanceof RecyclerView || view instanceof NestedScrollView || view instanceof ViewPager2 || view instanceof TvContent) return;
 
         int color = MaterialColors.getColor(view, com.google.android.material.R.attr.colorOnSurface, Color.WHITE);
         ring = new GradientDrawable();

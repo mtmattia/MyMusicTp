@@ -51,4 +51,20 @@
         <item name="android:background">?attr/colorErrorContainer</item>
         <item name="android:textColor">?attr/colorOnErrorContainer</item>
     </style>
+
+    <!-- Schede Music, Podcast e Radio su TV: più alte e leggibili dal divano -->
+    <style name="ThemeOverlay.Tempo.TvTabs" parent="">
+        <item name="tabStyle">@style/Widget.Tempo.TvTabs</item>
+    </style>
+
+    <style name="Widget.Tempo.TvTabs" parent="Widget.Material3.TabLayout">
+        <item name="tabTextAppearance">@style/TextAppearance.Tempo.TvTab</item>
+        <item name="tabMinWidth">176dp</item>
+        <item name="tabMaxWidth">280dp</item>
+    </style>
+
+    <style name="TextAppearance.Tempo.TvTab" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
 </resources>
