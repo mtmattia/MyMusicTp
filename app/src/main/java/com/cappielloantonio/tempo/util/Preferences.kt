@@ -59,7 +59,6 @@ object Preferences {
     private const val MIN_STAR_RATING = "min_star_rating"
     private const val ALWAYS_ON_DISPLAY = "always_on_display"
     private const val AUTO_LYRICS = "auto_lyrics"
-    private const val AUTO_LYRICS_LEAD = "auto_lyrics_lead"
     private const val AUDIO_QUALITY_PER_ITEM = "audio_quality_per_item"
     private const val HOME_SECTOR_LIST = "home_sector_list"
     private const val RATING_PER_ITEM = "rating_per_item"
@@ -460,11 +459,6 @@ object Preferences {
     @JvmStatic
     fun isAutoLyricsEnabled(): Boolean {
         return App.getInstance().preferences.getBoolean(AUTO_LYRICS, true)
-    }
-
-    @JvmStatic
-    fun getAutoLyricsLeadMs(): Long {
-        return App.getInstance().preferences.getString(AUTO_LYRICS_LEAD, "500")!!.toLong()
     }
 
     @JvmStatic

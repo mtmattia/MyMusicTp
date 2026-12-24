@@ -42,16 +42,6 @@
             android:summary="@string/settings_auto_lyrics_summary"
             android:key="auto_lyrics" />
 
-        <ListPreference
-            app:defaultValue="500"
-            app:dependency="auto_lyrics"
-            app:dialogTitle="@string/settings_auto_lyrics_lead"
-            app:entries="@array/auto_lyrics_lead_titles"
-            app:entryValues="@array/auto_lyrics_lead_values"
-            app:key="auto_lyrics_lead"
-            app:title="@string/settings_auto_lyrics_lead"
-            app:useSimpleSummaryProvider="true" />
-
         <SwitchPreference
             android:title="@string/settings_rounded_corner"
             android:defaultValue="true"
