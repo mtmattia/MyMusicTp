@@ -19,7 +19,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="?attr/colorSurfaceContainerHighest"
-            android:foreground="@drawable/gradient_discover_background_image" />
+            android:foreground="@drawable/gradient_tv_discover" />
     </com.google.android.material.card.MaterialCardView>
 
     <TextView
