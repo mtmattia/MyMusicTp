@@ -262,6 +262,7 @@
 	<string name="settings_about_title">Informazioni</string>
 	<string name="settings_always_on_display">Sempre attivo</string>
 	<string name="settings_auto_lyrics">Testo su Android Auto</string>
+	<string name="settings_auto_lyrics_lead">Anticipo del testo su Android Auto</string>
 	<string name="settings_auto_lyrics_summary">Mostra il verso corrente accanto al nome dell\'artista quando Android Auto è collegato. Serve il testo sincronizzato.</string>
 	<string name="settings_audio_transcode_download_format">Formato transcodifica</string>
 	<string name="settings_audio_transcode_download_priority_summary">Se abilitato, Tempo non forzerà il download del brano con le impostazioni di transcodifica sottostanti.</string>

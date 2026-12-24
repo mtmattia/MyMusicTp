@@ -268,6 +268,7 @@
     <string name="settings_about_title">About</string>
     <string name="settings_always_on_display">Always on display</string>
     <string name="settings_auto_lyrics">Lyrics on Android Auto</string>
+    <string name="settings_auto_lyrics_lead">Lyrics lead on Android Auto</string>
     <string name="settings_auto_lyrics_summary">Shows the current line next to the artist name while Android Auto is connected. Requires synced lyrics.</string>
     <string name="settings_audio_transcode_download_format">Transcode format</string>
     <string name="settings_audio_transcode_download_priority_summary">If enabled, Tempo will not force download the track with the transcode settings below.</string>
