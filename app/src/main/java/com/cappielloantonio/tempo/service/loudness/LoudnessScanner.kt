@@ -35,7 +35,7 @@ class LoudnessScanner private constructor(context: Context, private val player: 
     private val handler = Handler(Looper.getMainLooper())
     private val checkRunnable = Runnable { check() }
     private val executor = Executors.newSingleThreadExecutor()
-    private val attempted = HashSet<String>()
+    private val attempts = HashMap<String, Int>()
     private var scanning = false
 
     @Volatile
@@ -91,7 +91,10 @@ class LoudnessScanner private constructor(context: Context, private val player: 
         val uri = item.localConfiguration?.uri ?: return false
         val songId = SongExtractorsFactory.songIdOf(uri) ?: return false
         val duration = item.mediaMetadata.extras?.getInt("duration") ?: 0
-        if (duration > MAX_DURATION_SECONDS || LoudnessStore.get(songId) != null || !attempted.add(songId)) return false
+        if (duration > MAX_DURATION_SECONDS || LoudnessStore.get(songId) != null) return false
+        val attempt = (attempts[songId] ?: 0) + 1
+        if (attempt > MAX_ATTEMPTS) return false
+        attempts[songId] = attempt
 
         scanning = true
         executor.execute {
@@ -104,7 +107,8 @@ class LoudnessScanner private constructor(context: Context, private val player: 
             }
             handler.post {
                 scanning = false
-                scheduleCheck(0)
+                // Se non è riuscita, forse manca la rete: si riprova più tardi.
+                scheduleCheck(if (LoudnessStore.get(songId) != null) 0 else FAILED_RETRY_MS)
             }
         }
         return true
@@ -221,6 +225,8 @@ class LoudnessScanner private constructor(context: Context, private val player: 
         private const val TAG = "LoudnessScanner"
         private const val FIRST_CHECK_MS = 2_000L
         private const val RETRY_MS = 5_000L
+        private const val FAILED_RETRY_MS = 20_000L
+        private const val MAX_ATTEMPTS = 3
         private const val SAFE_BUFFER_MS = 20_000L
         private const val MIN_MEASURED_PART = 0.9f
         private const val MAX_SCAN_MS = 5 * 60_000L
