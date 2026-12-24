@@ -288,5 +288,7 @@ class MediaService : MediaLibraryService() {
     private fun getRenderersFactory() = DownloadUtil.buildPlaybackRenderersFactory(this)
 
     private fun getMediaSourceFactory() =
-        DefaultMediaSourceFactory(this).setDataSourceFactory(DownloadUtil.getDataSourceFactory(this))
+        DefaultMediaSourceFactory(this)
+                .setDataSourceFactory(DownloadUtil.getDataSourceFactory(this))
+                .setLoadErrorHandlingPolicy(PatientLoadErrorPolicy())
 }

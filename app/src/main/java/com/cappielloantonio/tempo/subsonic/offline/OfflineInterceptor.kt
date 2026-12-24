@@ -7,12 +7,9 @@ import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.database.AppDatabase
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse
-import com.cappielloantonio.tempo.util.Preferences
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import okhttp3.CacheControl
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
@@ -176,24 +173,10 @@ class OfflineInterceptor : Interceptor {
         .removeHeader("Pragma")
         .build()
 
-    /**
-     * Le richieste gia' in coda verso l'altro indirizzo dello stesso server (locale/remoto)
-     * vanno a quello in uso. Un server diverso non viene toccato: riceverebbe le credenziali.
-     */
     private fun onAddressInUse(request: Request): Request {
-        val inUse = base(Preferences.getInUseServerAddress()) ?: return request
         val url = request.url.toString()
-        val old = listOfNotNull(base(Preferences.getServer()), base(Preferences.getLocalAddress()))
-            .filter { url.startsWith("$it/rest/") }.maxByOrNull { it.length }
-        if (old == null || old == inUse) return request
-
-        return request.newBuilder().url(inUse + url.removePrefix(old)).build()
-    }
-
-    // Passa da HttpUrl per confrontare indirizzi scritti nello stesso modo di request.url
-    private fun base(address: String?): String? {
-        val url: HttpUrl = address?.trim()?.toHttpUrlOrNull() ?: return null
-        return url.toString().trimEnd('/')
+        val inUse = ServerAddress.inUse(url)
+        return if (inUse == url) request else request.newBuilder().url(inUse).build()
     }
 
     private fun isServerDown(response: Response) = response.code in 502..504 || response.code in 520..530

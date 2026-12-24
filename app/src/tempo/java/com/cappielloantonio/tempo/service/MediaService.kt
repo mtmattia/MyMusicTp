@@ -54,6 +54,7 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
         initializePlayerListener()
 
         setPlayer(null, player)
+        QueueKeeper.restore(player) { isReleased }
     }
 
     override fun onGetSession(controllerInfo: ControllerInfo): MediaLibrarySession {
@@ -260,7 +261,9 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
     private fun getRenderersFactory() = DownloadUtil.buildPlaybackRenderersFactory(this)
 
     private fun getMediaSourceFactory() =
-            DefaultMediaSourceFactory(this).setDataSourceFactory(DownloadUtil.getDataSourceFactory(this))
+            DefaultMediaSourceFactory(this)
+                    .setDataSourceFactory(DownloadUtil.getDataSourceFactory(this))
+                    .setLoadErrorHandlingPolicy(PatientLoadErrorPolicy())
 
     override fun onCastSessionAvailable() {
         setPlayer(player, castPlayer)
