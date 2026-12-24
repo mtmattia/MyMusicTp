@@ -47,7 +47,7 @@
         android:ellipsize="end"
         android:fontFamily="@font/inter"
         android:maxLines="1"
-        android:textColor="@color/gradientSubtitleColor"
+        android:textColor="#E6FFFFFF"
         android:textFontWeight="400"
         android:textSize="14sp" />
 </RelativeLayout>
