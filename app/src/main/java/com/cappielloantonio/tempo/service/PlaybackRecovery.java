@@ -10,12 +10,11 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
 import androidx.annotation.RequiresApi;
-import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.common.util.Util;
 import androidx.media3.exoplayer.ExoPlayer;
 
 import java.util.List;
@@ -23,12 +22,12 @@ import java.util.List;
 /**
  * Fa ripartire la musica dopo le interruzioni del navigatore.
  *
- * 1. Alcuni navigatori/assistenti chiedono l'audio focus in modo permanente
- *    (AUDIOFOCUS_LOSS) invece che temporaneo: ExoPlayer allora mette in pausa e non
- *    riprende mai da solo. Qui, se a prendere il focus è stata una voce di navigazione
- *    o dell'assistente, riprendiamo quando ha finito di parlare.
- * 2. Se durante la pausa lo stream cade (errore di rete), il player resta fermo in
- *    errore: riproviamo a preparare dalla stessa posizione.
+ * Alcuni navigatori/assistenti chiedono l'audio focus in modo permanente
+ * (AUDIOFOCUS_LOSS) invece che temporaneo: ExoPlayer allora mette in pausa e non
+ * riprende mai da solo. Qui, se a prendere il focus è stata una voce di navigazione
+ * o dell'assistente, riprendiamo quando ha finito di parlare.
+ *
+ * Le cadute di rete le gestisce {@link PatientLoadErrorPolicy}.
  */
 @OptIn(markerClass = UnstableApi.class)
 public final class PlaybackRecovery implements Player.Listener {
@@ -36,7 +35,6 @@ public final class PlaybackRecovery implements Player.Listener {
 
     /** Oltre questo tempo dalla perdita del focus non riprendiamo più da soli. */
     private static final long RESUME_WINDOW_MS = 3 * 60 * 1000;
-    private static final int MAX_NETWORK_RETRIES = 3;
 
     private final ExoPlayer player;
     private final AudioManager audioManager;
@@ -45,7 +43,6 @@ public final class PlaybackRecovery implements Player.Listener {
     private long focusLostAt = 0;
     private boolean sawGuidance = false;
     private boolean sawOtherMedia = false;
-    private int networkRetries = 0;
 
     private Object playbackCallback;
     private final Runnable stopWatchingRunnable = this::stopWatching;
@@ -66,8 +63,6 @@ public final class PlaybackRecovery implements Player.Listener {
         stopWatching();
         handler.removeCallbacksAndMessages(null);
     }
-
-    // ---- 1. Audio focus perso in modo permanente ----
 
     @Override
     public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
@@ -120,7 +115,8 @@ public final class PlaybackRecovery implements Player.Listener {
                 && !player.getPlayWhenReady() && player.getMediaItemCount() > 0) {
             Log.i(TAG, "Il navigatore ha finito: riprendo la riproduzione");
             stopWatching();
-            player.play();
+            // Prepara anche il player, se nel frattempo è andato in errore
+            Util.handlePlayButtonAction(player);
         }
     }
 
@@ -147,28 +143,5 @@ public final class PlaybackRecovery implements Player.Listener {
         static void unregister(PlaybackRecovery r) {
             r.audioManager.unregisterAudioPlaybackCallback((AudioManager.AudioPlaybackCallback) r.playbackCallback);
         }
-    }
-
-    // ---- 2. Stream caduto durante la pausa ----
-
-    @Override
-    public void onPlayerError(@NonNull PlaybackException error) {
-        boolean network = error.errorCode >= PlaybackException.ERROR_CODE_IO_UNSPECIFIED
-                && error.errorCode < PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED;
-        if (!network || networkRetries >= MAX_NETWORK_RETRIES) return;
-
-        networkRetries++;
-        long delay = 2000L * networkRetries;
-        Log.w(TAG, "Errore di rete (" + error.getErrorCodeName() + "), nuovo tentativo tra " + delay + " ms");
-        handler.postDelayed(() -> {
-            if (player.getPlayerError() != null) {
-                player.prepare();
-            }
-        }, delay);
-    }
-
-    @Override
-    public void onIsPlayingChanged(boolean isPlaying) {
-        if (isPlaying) networkRetries = 0;
     }
 }
