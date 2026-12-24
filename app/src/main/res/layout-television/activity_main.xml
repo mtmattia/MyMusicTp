@@ -87,7 +87,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     app:cardBackgroundColor="?attr/colorSurfaceContainerHighest"
-                    app:cardCornerRadius="@dimen/tile_corner"
+                    app:cardCornerRadius="12dp"
                     app:cardElevation="0dp">
 
                     <com.cappielloantonio.tempo.ui.view.CoverSlideshowView
@@ -132,7 +132,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     app:cardBackgroundColor="?attr/colorSurfaceContainerHighest"
-                    app:cardCornerRadius="@dimen/tile_corner"
+                    app:cardCornerRadius="12dp"
                     app:cardElevation="0dp">
 
                     <com.cappielloantonio.tempo.ui.view.CoverSlideshowView
@@ -177,7 +177,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     app:cardBackgroundColor="?attr/colorSurfaceContainerHighest"
-                    app:cardCornerRadius="@dimen/tile_corner"
+                    app:cardCornerRadius="12dp"
                     app:cardElevation="0dp">
 
                     <com.cappielloantonio.tempo.ui.view.CoverSlideshowView

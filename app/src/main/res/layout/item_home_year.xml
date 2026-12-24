@@ -12,7 +12,7 @@
         android:layout_width="@dimen/year_tile_width"
         android:layout_height="@dimen/year_tile_height"
         app:cardBackgroundColor="?attr/colorSurfaceContainerHighest"
-        app:cardCornerRadius="@dimen/tile_corner"
+        app:cardCornerRadius="16dp"
         app:cardElevation="0dp"
         app:strokeWidth="0dp">
 

@@ -35,7 +35,7 @@ import com.google.android.material.color.MaterialColors;
 /** Bordo attorno all'elemento selezionato col telecomando, in tutte le schermate e nei dialoghi. */
 public final class TvFocus {
     private static final int STROKE_DP = 3;
-    private static final int CORNER_DP = 6;
+    private static final int CORNER_DP = 12;
     private static final int ROUND_BUTTON_MAX_DP = 88;
     private static final long FOCUS_STOLEN_MS = 100;
 

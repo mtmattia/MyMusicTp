@@ -8,7 +8,6 @@
     <dimen name="genre_tile_width">152dp</dimen>
     <dimen name="year_tile_width">152dp</dimen>
     <dimen name="year_tile_height">136dp</dimen>
-    <dimen name="tile_corner">6dp</dimen>
     <dimen name="page_cover_max_size">200dp</dimen>
     <dimen name="playlist_cover_max_size">100dp</dimen>
     <integer name="catalogue_columns">5</integer>
