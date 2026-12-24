@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.service.auto
 
 import com.cappielloantonio.tempo.subsonic.models.Line
+import com.google.gson.Gson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,6 +41,15 @@ class VerseSplitterTest {
         assertEquals("", VerseSplitter.verseAt(verses, 30_000))
         assertEquals("Dopo", VerseSplitter.verseAt(verses, 60_000))
         assertEquals("", VerseSplitter.verseAt(verses, 63_000))
+    }
+
+    @Test
+    fun linesWithoutTextFromTheServerDoNotCrash() {
+        val json = """[{"start":0,"value":"Prima"},{"start":3000},{"start":5000,"value":null},{"start":8000,"value":"Dopo"}]"""
+        val verses = VerseSplitter.split(Gson().fromJson(json, Array<Line>::class.java).toList())
+        assertEquals("Prima", VerseSplitter.verseAt(verses, 1_000))
+        assertEquals("", VerseSplitter.verseAt(verses, 6_000))
+        assertEquals("Dopo", VerseSplitter.verseAt(verses, 8_000))
     }
 
     @Test

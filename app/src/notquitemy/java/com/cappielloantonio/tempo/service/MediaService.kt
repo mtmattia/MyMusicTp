@@ -161,6 +161,7 @@ class MediaService : MediaLibraryService() {
         mediaLibrarySession =
             MediaLibrarySession.Builder(this, player, librarySessionCallback)
                 .setSessionActivity(sessionActivityPendingIntent)
+                .setBitmapLoader(SessionArtworkLoader.create(this))
                 .build()
 
         if (!customLayout.isEmpty()) {
@@ -287,5 +288,7 @@ class MediaService : MediaLibraryService() {
     private fun getRenderersFactory() = DownloadUtil.buildPlaybackRenderersFactory(this)
 
     private fun getMediaSourceFactory() =
-        DefaultMediaSourceFactory(this).setDataSourceFactory(DownloadUtil.getDataSourceFactory(this))
+        DefaultMediaSourceFactory(this)
+                .setDataSourceFactory(DownloadUtil.getDataSourceFactory(this))
+                .setLoadErrorHandlingPolicy(PatientLoadErrorPolicy())
 }
