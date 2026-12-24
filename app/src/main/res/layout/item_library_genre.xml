@@ -9,10 +9,10 @@
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/card_view"
-        android:layout_width="196dp"
+        android:layout_width="@dimen/genre_tile_width"
         android:layout_height="@dimen/genre_tile_height"
         app:cardBackgroundColor="?attr/colorSurfaceContainerHighest"
-        app:cardCornerRadius="16dp"
+        app:cardCornerRadius="@dimen/tile_corner"
         app:cardElevation="0dp"
         app:strokeWidth="0dp">
 

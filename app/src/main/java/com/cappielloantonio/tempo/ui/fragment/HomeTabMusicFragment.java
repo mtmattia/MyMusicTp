@@ -28,6 +28,7 @@ import androidx.media3.session.SessionToken;
 import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.PagerSnapHelper;
 import androidx.recyclerview.widget.SnapHelper;
 import androidx.viewpager2.widget.ViewPager2;
@@ -67,6 +68,7 @@ import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.HomeViewModel;
 import com.cappielloantonio.tempo.ui.tv.TvPage;
+import com.cappielloantonio.tempo.ui.tv.TvUtil;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
@@ -450,11 +452,15 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     private void initDiscoverSongSlideView() {
         if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_DISCOVERY)) return;
 
-        bind.discoverSongViewPager.setOrientation(ViewPager2.ORIENTATION_HORIZONTAL);
-
         discoverSongAdapter = new DiscoverSongAdapter(this);
-        bind.discoverSongViewPager.setAdapter(discoverSongAdapter);
-        bind.discoverSongViewPager.setOffscreenPageLimit(1);
+        if (TvUtil.isTv(requireContext())) {
+            showDiscoverSongsAsRow();
+        } else {
+            bind.discoverSongViewPager.setOrientation(ViewPager2.ORIENTATION_HORIZONTAL);
+            bind.discoverSongViewPager.setAdapter(discoverSongAdapter);
+            bind.discoverSongViewPager.setOffscreenPageLimit(1);
+            setSlideViewOffset(bind.discoverSongViewPager, 20, 16);
+        }
         homeViewModel.getDiscoverSongSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), songs -> {
             MusicUtil.ratingFilter(songs);
 
@@ -467,8 +473,21 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                 discoverSongAdapter.setItems(songs);
             }
         });
+    }
 
-        setSlideViewOffset(bind.discoverSongViewPager, 20, 16);
+    /** Su TV una fila di riquadri quadrati al posto del carosello a tutta larghezza. */
+    private void showDiscoverSongsAsRow() {
+        RecyclerView row = new RecyclerView(requireContext());
+        float density = getResources().getDisplayMetrics().density;
+        row.setPadding(Math.round(16 * density), Math.round(8 * density), Math.round(4 * density), Math.round(16 * density));
+        row.setClipToPadding(false);
+        row.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        row.setAdapter(discoverSongAdapter);
+
+        ViewGroup sector = (ViewGroup) bind.discoverSongViewPager.getParent();
+        sector.addView(row, sector.indexOfChild(bind.discoverSongViewPager),
+                new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        bind.discoverSongViewPager.setVisibility(View.GONE);
     }
 
     private void initSimilarSongView() {

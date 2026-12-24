@@ -15,4 +15,8 @@
     <dimen name="genre_tile_height">76dp</dimen>
     <dimen name="genre_catalogue_tile_height">96dp</dimen>
     <dimen name="tv_menu_tile_height">88dp</dimen>
+    <dimen name="genre_tile_width">196dp</dimen>
+    <dimen name="year_tile_width">172dp</dimen>
+    <dimen name="year_tile_height">108dp</dimen>
+    <dimen name="tile_corner">16dp</dimen>
 </resources>

@@ -86,7 +86,7 @@ public class HomeFragment extends Fragment {
         appBarLayout.addView(searchBar);
 
         if (tv) {
-            int height = Math.round(72 * getResources().getDisplayMetrics().density);
+            int height = Math.round(104 * getResources().getDisplayMetrics().density);
             appBarLayout.addView(tabLayout, new AppBarLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height));
         } else {
             appBarLayout.addView(tabLayout);
@@ -96,13 +96,13 @@ public class HomeFragment extends Fragment {
     private void initHomePager() {
         HomePager pager = new HomePager(this);
 
-        pager.addFragment(new HomeTabMusicFragment(), "Music", R.drawable.ic_home);
+        pager.addFragment(new HomeTabMusicFragment(), "Music", R.drawable.ic_tab_music);
 
         if (Preferences.isPodcastSectionVisible())
-            pager.addFragment(new HomeTabPodcastFragment(), "Podcast", R.drawable.ic_graphic_eq);
+            pager.addFragment(new HomeTabPodcastFragment(), "Podcast", R.drawable.ic_tab_podcast);
 
         if (Preferences.isRadioSectionVisible())
-            pager.addFragment(new HomeTabRadioFragment(), "Radio", R.drawable.ic_play_for_work);
+            pager.addFragment(new HomeTabRadioFragment(), "Radio", R.drawable.ic_tab_radio);
 
         bind.homeViewPager.setAdapter(pager);
         bind.homeViewPager.setOffscreenPageLimit(3);
@@ -111,7 +111,7 @@ public class HomeFragment extends Fragment {
         new TabLayoutMediator(tabLayout, bind.homeViewPager,
                 (tab, position) -> {
                     tab.setText(pager.getPageTitle(position));
-                    // tab.setIcon(pager.getPageIcon(position));
+                    if (TvUtil.isTv(requireContext())) tab.setIcon(pager.getPageIcon(position));
                 }
         ).attach();
 

@@ -3,8 +3,12 @@
     <!-- La navigazione è nel menu a scomparsa: sotto resta solo la barra del brano in corso -->
     <dimen name="bottom_sheet_behavior_peek_height">76dp</dimen>
     <dimen name="global_padding_bottom">96dp</dimen>
-    <dimen name="genre_tile_height">112dp</dimen>
-    <dimen name="genre_catalogue_tile_height">128dp</dimen>
+    <dimen name="genre_tile_height">136dp</dimen>
+    <dimen name="genre_catalogue_tile_height">160dp</dimen>
+    <dimen name="genre_tile_width">152dp</dimen>
+    <dimen name="year_tile_width">152dp</dimen>
+    <dimen name="year_tile_height">136dp</dimen>
+    <dimen name="tile_corner">6dp</dimen>
     <dimen name="page_cover_max_size">200dp</dimen>
     <dimen name="playlist_cover_max_size">100dp</dimen>
     <integer name="catalogue_columns">5</integer>
