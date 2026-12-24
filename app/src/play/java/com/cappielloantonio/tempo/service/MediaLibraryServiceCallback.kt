@@ -29,6 +29,8 @@ open class MediaLibrarySessionCallback(
 ) :
     MediaLibraryService.MediaLibrarySession.Callback {
 
+    private val packageName = context.packageName
+
     init {
         MediaBrowserTree.initialize(automotiveRepository)
     }
@@ -198,6 +200,28 @@ open class MediaLibrarySessionCallback(
             Futures.immediateFailedFuture(t)
         }
     }
+
+    @OptIn(UnstableApi::class)
+    override fun onSetMediaItems(
+        mediaSession: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        mediaItems: List<MediaItem>,
+        startIndex: Int,
+        startPositionMs: Long
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+        val resolved = super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
+        if (controller.packageName == packageName) return resolved
+
+        return Futures.transform(resolved, { result ->
+            result!!.also { QueueKeeper.save(it.mediaItems, it.startIndex) }
+        }, MoreExecutors.directExecutor())
+    }
+
+    @OptIn(UnstableApi::class)
+    override fun onPlaybackResumption(
+        mediaSession: MediaSession,
+        controller: MediaSession.ControllerInfo
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = QueueKeeper.resume()
 
     override fun onSearch(
         session: MediaLibraryService.MediaLibrarySession,

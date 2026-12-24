@@ -22,7 +22,7 @@ object VerseSplitter {
 
     fun split(lines: List<Line?>): List<Verse> {
         val timed = lines.filterNotNull()
-                .mapNotNull { line -> line.start?.let { Verse(it.toLong(), clean(line.value)) } }
+                .mapNotNull { line -> line.start?.let { Verse(it.toLong(), clean(line.value as String?)) } }
                 .sortedBy { it.startMs }
 
         return timed.flatMapIndexed { i, line -> splitLine(line, timed.getOrNull(i + 1)?.startMs) }
@@ -31,8 +31,9 @@ object VerseSplitter {
     fun verseAt(verses: List<Verse>, positionMs: Long): String =
             verses.lastOrNull { it.startMs <= positionMs }?.text.orEmpty()
 
-    private fun clean(text: String): String {
-        val clean = text.replace(spaces, " ").trim()
+    // Gson può lasciare null se il server manda una riga senza testo
+    private fun clean(text: String?): String {
+        val clean = text.orEmpty().replace(spaces, " ").trim()
         return if (clean.any { it.isLetterOrDigit() }) clean else ""
     }
 

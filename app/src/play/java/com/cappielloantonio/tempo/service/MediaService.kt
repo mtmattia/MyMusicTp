@@ -58,6 +58,7 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
         initializePlayerListener()
 
         setPlayer(null, player)
+        QueueKeeper.restore(player) { isReleased }
     }
 
     override fun onGetSession(controllerInfo: ControllerInfo): MediaLibrarySession {
@@ -132,6 +133,7 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
         mediaLibrarySession =
                 MediaLibrarySession.Builder(this, player, createLibrarySessionCallback())
                         .setSessionActivity(sessionActivityPendingIntent)
+                        .setBitmapLoader(SessionArtworkLoader.create(this))
                         .build()
     }
 
@@ -265,6 +267,7 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
 
     private fun getMediaSourceFactory() =
             DefaultMediaSourceFactory(DownloadUtil.getDataSourceFactory(this), SongExtractorsFactory())
+                    .setLoadErrorHandlingPolicy(PatientLoadErrorPolicy())
 
     override fun onCastSessionAvailable() {
         setPlayer(player, castPlayer)

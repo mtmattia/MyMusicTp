@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.util;
 
 import android.app.Notification;
 import android.content.Context;
+import android.net.Uri;
 
 import androidx.core.app.NotificationCompat;
 import androidx.media3.common.util.UnstableApi;
@@ -32,6 +33,7 @@ import androidx.media3.exoplayer.offline.DownloadManager;
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper;
 
 import com.cappielloantonio.tempo.service.DownloaderManager;
+import com.cappielloantonio.tempo.subsonic.offline.ServerAddress;
 
 import java.io.File;
 import java.net.CookieHandler;
@@ -117,7 +119,13 @@ public final class DownloadUtil {
         if (dataSourceFactory == null) {
             context = context.getApplicationContext();
 
-            DefaultDataSource.Factory upstreamFactory = new DefaultDataSource.Factory(context, getHttpDataSourceFactory());
+            // La coda conserva l'indirizzo di quando e' stata creata: se intanto l'app e' passata
+            // da quello locale a quello remoto, il brano va chiesto a quello in uso.
+            DataSource.Factory serverFactory = new ResolvingDataSource.Factory(
+                    getHttpDataSourceFactory(),
+                    dataSpec -> dataSpec.withUri(Uri.parse(ServerAddress.inUse(dataSpec.uri.toString())))
+            );
+            DefaultDataSource.Factory upstreamFactory = new DefaultDataSource.Factory(context, serverFactory);
 
             if (Preferences.getStreamingCacheSize() > 0) {
                 CacheDataSource.Factory streamCacheFactory = new CacheDataSource.Factory()
