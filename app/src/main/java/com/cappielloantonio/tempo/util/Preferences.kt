@@ -42,6 +42,7 @@ object Preferences {
     private const val PODCAST_SECTION_VISIBILITY = "podcast_section_visibility"
     private const val RADIO_SECTION_VISIBILITY = "radio_section_visibility"
     private const val MUSIC_DIRECTORY_SECTION_VISIBILITY = "music_directory_section_visibility"
+    private const val UNIFORM_VOLUME = "uniform_volume"
     private const val REPLAY_GAIN_MODE = "replay_gain_mode"
     private const val AUDIO_TRANSCODE_PRIORITY = "audio_transcode_priority"
     private const val STREAMING_CACHE_STORAGE = "streaming_cache_storage"
@@ -352,6 +353,11 @@ object Preferences {
     @JvmStatic
     fun isMusicDirectorySectionVisible(): Boolean {
         return App.getInstance().preferences.getBoolean(MUSIC_DIRECTORY_SECTION_VISIBILITY, true)
+    }
+
+    @JvmStatic
+    fun isUniformVolumeEnabled(): Boolean {
+        return App.getInstance().preferences.getBoolean(UNIFORM_VOLUME, true)
     }
 
     @JvmStatic

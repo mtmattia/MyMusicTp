@@ -26,6 +26,7 @@ import androidx.media3.exoplayer.audio.AudioSink;
 import androidx.media3.exoplayer.audio.DefaultAudioSink;
 import androidx.media3.common.audio.AudioProcessor;
 import com.cappielloantonio.tempo.service.AudioLevelProcessor;
+import com.cappielloantonio.tempo.service.loudness.UniformVolumeProcessor;
 import androidx.media3.exoplayer.offline.DefaultDownloadIndex;
 import androidx.media3.exoplayer.offline.DefaultDownloaderFactory;
 import androidx.media3.exoplayer.offline.DownloadManager;
@@ -70,7 +71,8 @@ public final class DownloadUtil {
 
     /**
      * Renderers for playback: same as {@link #buildRenderersFactory} plus an
-     * {@link AudioLevelProcessor} in the audio sink to feed the wave visualizer.
+     * {@link AudioLevelProcessor} in the audio sink to feed the wave visualizer and an
+     * {@link UniformVolumeProcessor} to play every song at the same volume.
      */
     public static RenderersFactory buildPlaybackRenderersFactory(Context context) {
         @DefaultRenderersFactory.ExtensionRendererMode int extensionRendererMode =
@@ -81,11 +83,12 @@ public final class DownloadUtil {
         return new DefaultRenderersFactory(context.getApplicationContext()) {
             @Override
             protected AudioSink buildAudioSink(Context ctx, boolean enableFloatOutput, boolean enableAudioTrackPlaybackParams) {
-                return new DefaultAudioSink.Builder(ctx)
+                UniformVolumeProcessor uniformVolume = new UniformVolumeProcessor();
+                return uniformVolume.wrap(new DefaultAudioSink.Builder(ctx)
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                        .setAudioProcessors(new AudioProcessor[]{new AudioLevelProcessor()})
-                        .build();
+                        .setAudioProcessors(new AudioProcessor[]{new AudioLevelProcessor(), uniformVolume})
+                        .build());
             }
         }.setExtensionRendererMode(extensionRendererMode);
     }

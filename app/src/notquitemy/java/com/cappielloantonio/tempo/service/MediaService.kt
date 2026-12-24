@@ -17,6 +17,8 @@ import androidx.media3.session.*
 import androidx.media3.session.MediaSession.ControllerInfo
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.ui.activity.MainActivity
+import com.cappielloantonio.tempo.service.loudness.LoudnessScanner
+import com.cappielloantonio.tempo.service.loudness.SongExtractorsFactory
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.DownloadUtil
 import com.cappielloantonio.tempo.util.Preferences
@@ -32,6 +34,7 @@ class MediaService : MediaLibraryService() {
 
     private lateinit var player: ExoPlayer
     private var playbackRecovery: PlaybackRecovery? = null
+    private var loudnessScanner: LoudnessScanner? = null
     private lateinit var mediaLibrarySession: MediaLibrarySession
     private lateinit var customCommands: List<CommandButton>
 
@@ -50,6 +53,7 @@ class MediaService : MediaLibraryService() {
         initializeCustomCommands()
         initializePlayer()
         playbackRecovery = PlaybackRecovery.attach(this, player)
+        loudnessScanner = LoudnessScanner.attach(this, player)
         initializeMediaLibrarySession()
         initializePlayerListener()
 
@@ -245,6 +249,7 @@ class MediaService : MediaLibraryService() {
 
     private fun releasePlayer() {
         playbackRecovery?.release()
+        loudnessScanner?.release()
         SleepTimer.release()
         player.release()
         mediaLibrarySession.release()
@@ -288,7 +293,6 @@ class MediaService : MediaLibraryService() {
     private fun getRenderersFactory() = DownloadUtil.buildPlaybackRenderersFactory(this)
 
     private fun getMediaSourceFactory() =
-        DefaultMediaSourceFactory(this)
-                .setDataSourceFactory(DownloadUtil.getDataSourceFactory(this))
+        DefaultMediaSourceFactory(DownloadUtil.getDataSourceFactory(this), SongExtractorsFactory())
                 .setLoadErrorHandlingPolicy(PatientLoadErrorPolicy())
 }

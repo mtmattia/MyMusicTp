@@ -351,6 +351,9 @@
     <string name="settings_title_general">General</string>
     <string name="settings_title_rating">Rating</string>
     <string name="settings_title_replay_gain">Replay Gain</string>
+    <string name="settings_title_volume">Volume</string>
+    <string name="settings_uniform_volume_title">Same volume for all songs</string>
+    <string name="settings_uniform_volume_summary">Songs that are too loud are turned down and quiet ones turned up, so you never have to touch the volume between songs. When on, it replaces replay gain.</string>
     <string name="settings_title_scrobble">Scrobble</string>
     <string name="settings_title_skip_min_star_rating">Ignore tracks based on rating</string>
     <string name="settings_title_skip_min_star_rating_dialog">Songs with a rating of:</string>
