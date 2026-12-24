@@ -20,6 +20,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.MediaExtractorCompat
 import com.cappielloantonio.tempo.util.DownloadUtil
 import com.cappielloantonio.tempo.util.Preferences
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.Executors
@@ -36,6 +37,9 @@ class LoudnessScanner private constructor(context: Context, private val player: 
     private val checkRunnable = Runnable { check() }
     private val executor = Executors.newSingleThreadExecutor()
     private val attempts = HashMap<String, Int>()
+
+    @Volatile
+    private var networkFailed = false
     private var scanning = false
 
     @Volatile
@@ -97,6 +101,7 @@ class LoudnessScanner private constructor(context: Context, private val player: 
         attempts[songId] = attempt
 
         scanning = true
+        networkFailed = false
         executor.execute {
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
             try {
@@ -107,7 +112,8 @@ class LoudnessScanner private constructor(context: Context, private val player: 
             }
             handler.post {
                 scanning = false
-                // Se non è riuscita, forse manca la rete: si riprova più tardi.
+                // Senza rete si riprova finché non torna; gli altri errori hanno pochi tentativi.
+                if (networkFailed) attempts.remove(songId)
                 scheduleCheck(if (LoudnessStore.get(songId) != null) 0 else FAILED_RETRY_MS)
             }
         }
@@ -120,7 +126,14 @@ class LoudnessScanner private constructor(context: Context, private val player: 
     }
 
     private fun measure(uri: Uri, songId: String, durationSeconds: Int): Float? {
-        val extractor = MediaExtractorCompat(SongExtractorsFactory(songId), DownloadUtil.getDataSourceFactory(context))
+        var error: IOException? = null
+        val sources = DownloadUtil.getDataSourceFactory(context)
+        val extractor = MediaExtractorCompat(SongExtractorsFactory(songId)) {
+            StopOnErrorDataSource(sources.createDataSource()) {
+                error = it
+                networkFailed = true
+            }
+        }
         try {
             extractor.setDataSource(uri.toString())
             // Aprendo il file si leggono anche i tag ReplayGain: se ci sono, il lavoro è finito.
@@ -133,6 +146,7 @@ class LoudnessScanner private constructor(context: Context, private val player: 
                 extractor.selectTrack(track)
                 val meter = decode(extractor, format, mime) ?: return null
                 // Se la rete cade, per l'extractor il file è finito: una misura a metà non va salvata.
+                error?.let { throw it }
                 return if (meter.measuredSeconds >= durationSeconds * MIN_MEASURED_PART) meter.integrated() else null
             }
             return null
