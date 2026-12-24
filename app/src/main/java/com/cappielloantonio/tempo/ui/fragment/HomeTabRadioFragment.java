@@ -30,6 +30,7 @@ import com.cappielloantonio.tempo.ui.dialog.RadioEditorDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.RadioViewModel;
+import com.cappielloantonio.tempo.ui.tv.TvPage;
 import com.google.common.util.concurrent.ListenableFuture;
 
 @UnstableApi
@@ -53,7 +54,7 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
         View view = bind.getRoot();
         radioViewModel = new ViewModelProvider(requireActivity()).get(RadioViewModel.class);
 
-        return view;
+        return TvPage.wrap(view);
     }
 
     @Override

@@ -37,13 +37,22 @@ import com.cappielloantonio.tempo.subsonic.RetrofitClient;
 import com.cappielloantonio.tempo.subsonic.offline.ServerStatus;
 import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog;
 import com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment;
+import com.cappielloantonio.tempo.ui.tv.TvContent;
+import com.cappielloantonio.tempo.ui.tv.TvFocus;
+import com.cappielloantonio.tempo.ui.tv.TvMenu;
+import com.cappielloantonio.tempo.ui.tv.TvMenuSettingsFragment;
+import com.cappielloantonio.tempo.ui.tv.TvUtil;
 import com.cappielloantonio.tempo.util.ConnectivityStatusMonitor;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
+import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.repository.AlbumRepository;
+import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
-import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.navigation.NavigationBarView;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.color.DynamicColors;
 import com.google.common.util.concurrent.MoreExecutors;
@@ -60,7 +69,7 @@ public class MainActivity extends BaseActivity {
 
     private FragmentManager fragmentManager;
     private NavHostFragment navHostFragment;
-    private BottomNavigationView bottomNavigationView;
+    private NavigationBarView bottomNavigationView;
     public NavController navController;
     private BottomSheetBehavior bottomSheetBehavior;
 
@@ -76,6 +85,7 @@ public class MainActivity extends BaseActivity {
         bind = ActivityMainBinding.inflate(getLayoutInflater());
         View view = bind.getRoot();
         setContentView(view);
+        TvFocus.install(this);
         com.cappielloantonio.tempo.util.CrashReporter.showIfPending(this);
 
         mainViewModel = new ViewModelProvider(this).get(MainViewModel.class);
@@ -124,7 +134,12 @@ public class MainActivity extends BaseActivity {
         @Override
         public void handleOnBackPressed() {
             if (bottomSheetBehavior != null && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED) {
-                collapseBottomSheetDelayed();
+                PlayerBottomSheetFragment player = (PlayerBottomSheetFragment) getSupportFragmentManager().findFragmentByTag("PlayerBottomSheet");
+                if (TvUtil.isTv(MainActivity.this) && player != null && player.isQueuePageVisible()) {
+                    player.goToPlayerPage();
+                } else {
+                    collapseBottomSheetDelayed();
+                }
             } else {
                 setEnabled(false);
                 getOnBackPressedDispatcher().onBackPressed();
@@ -155,7 +170,47 @@ public class MainActivity extends BaseActivity {
         checkBottomSheetAfterStateChanged();
     }
 
+    /**
+     * Col telecomando il focus deve restare su ciò che si vede: nel player quando è aperto,
+     * altrimenti nella pagina e nella barra del brano in corso.
+     */
+    private void updateTvFocus(int sheetState) {
+        if (bind == null || !TvUtil.isTv(this)) return;
+
+        PlayerBottomSheetFragment player = (PlayerBottomSheetFragment) getSupportFragmentManager().findFragmentByTag("PlayerBottomSheet");
+        View body = player != null ? player.getPlayerBody() : null;
+
+        if (sheetState == BottomSheetBehavior.STATE_EXPANDED && body != null) {
+            // Registrato per ultimo ha la precedenza: Indietro deve chiudere il player, non cambiare la pagina sotto
+            backPressedCallback.remove();
+            getOnBackPressedDispatcher().addCallback(this, backPressedCallback);
+            bind.playerBottomSheet.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            ((ViewGroup) body).setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            View playPause = body.findViewById(R.id.exo_play_pause);
+            if (playPause != null) playPause.requestFocus();
+            bind.navHostFragment.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            bottomNavigationView.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        } else if (sheetState == BottomSheetBehavior.STATE_COLLAPSED || sheetState == BottomSheetBehavior.STATE_HIDDEN) {
+            boolean collapsed = sheetState == BottomSheetBehavior.STATE_COLLAPSED;
+            // La pagina finisce sopra la barra del brano, che altrimenti copre l'elemento selezionato
+            ViewGroup.MarginLayoutParams page = (ViewGroup.MarginLayoutParams) bind.navHostFragment.getLayoutParams();
+            int barHeight = collapsed ? getResources().getDimensionPixelSize(R.dimen.bottom_sheet_behavior_peek_height) : 0;
+            if (page.bottomMargin != barHeight) {
+                page.bottomMargin = barHeight;
+                bind.navHostFragment.setLayoutParams(page);
+            }
+            boolean hadFocus = bind.playerBottomSheet.hasFocus();
+            bind.navHostFragment.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            bottomNavigationView.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            if (hadFocus && collapsed && player != null) player.getPlayerHeader().requestFocus();
+            else if (hadFocus) bind.navHostFragment.requestFocus();
+            if (body != null) ((ViewGroup) body).setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            bind.playerBottomSheet.setDescendantFocusability(collapsed ? ViewGroup.FOCUS_AFTER_DESCENDANTS : ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        }
+    }
+
     public void setBottomSheetInPeek(Boolean isVisible) {
+        updateTvFocus(isVisible ? BottomSheetBehavior.STATE_COLLAPSED : BottomSheetBehavior.STATE_HIDDEN);
         if (isVisible) {
             bottomSheetBehavior.setState(BottomSheetBehavior.STATE_COLLAPSED);
         } else {
@@ -221,6 +276,7 @@ public class MainActivity extends BaseActivity {
                         case BottomSheetBehavior.STATE_HALF_EXPANDED:
                             break;
                     }
+                    updateTvFocus(state);
                 }
 
                 @Override
@@ -247,7 +303,8 @@ public class MainActivity extends BaseActivity {
     }
 
     private void animateBottomNavigation(float slideOffset, int navigationHeight) {
-        if (slideOffset < 0) return;
+        // Su TV la barra non si vede
+        if (slideOffset < 0 || TvUtil.isTv(this)) return;
 
         if (navigationHeight == 0) {
             // Floating nav: slide it out by its height plus the bottom margin
@@ -273,7 +330,18 @@ public class MainActivity extends BaseActivity {
          * In questo modo intercetto il cambio schermata tramite navbar e se il bottom sheet è aperto,
          * lo chiudo
          */
+        // Presente solo nel layout per TV
+        tvContent = findViewById(R.id.tv_content);
+        initTvMenu();
+
         navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+            if (tvContent != null) {
+                int page = destination.getId();
+                boolean hasMenu = page != R.id.landingFragment && page != R.id.loginFragment && page != R.id.settingsFragment;
+                tvMenu.setAvailable(hasMenu);
+                findViewById(R.id.tv_menu_handle).setVisibility(hasMenu ? View.VISIBLE : View.GONE);
+                tvContent.onDestinationChanged(controller, destination);
+            }
             if (bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED && (
                     destination.getId() == R.id.homeFragment ||
                             destination.getId() == R.id.libraryFragment ||
@@ -302,6 +370,101 @@ public class MainActivity extends BaseActivity {
                 navController.popBackStack(R.id.homeFragment, false);
             }
         });
+    }
+
+    private TvContent tvContent;
+    private TvMenu tvMenu;
+    private String tvMenuArtist;
+
+    private final OnBackPressedCallback closeTvMenu = new OnBackPressedCallback(true) {
+        @Override
+        public void handleOnBackPressed() {
+            tvMenu.close();
+        }
+    };
+
+    private void initTvMenu() {
+        tvMenu = findViewById(R.id.tv_menu);
+        if (tvMenu == null) return;
+        tvMenu.setListener(new TvMenu.Listener() {
+            @Override
+            public void onSectionChosen(int menuId) {
+                boolean alreadyThere = Objects.requireNonNull(navController.getCurrentDestination()).getId() == R.id.homeFragment
+                        && bottomNavigationView.getSelectedItemId() == menuId;
+                if (alreadyThere) {
+                    tvMenu.close();
+                    return;
+                }
+                bottomNavigationView.setSelectedItemId(menuId);
+                tvMenu.setSection(menuId);
+                tvMenu.closeToPage();
+            }
+
+            @Override
+            public void onMenuOpened(boolean open) {
+                closeTvMenu.remove();
+                if (!open) return;
+                // Registrato per ultimo ha la precedenza: Indietro chiude il menu
+                getOnBackPressedDispatcher().addCallback(MainActivity.this, closeTvMenu);
+                TvMenuSettingsFragment settings = (TvMenuSettingsFragment) fragmentManager.findFragmentById(R.id.tv_menu_settings);
+                if (settings != null) settings.refresh();
+                if (tvMenuArtist == null) setTvMenuArtist("", null);
+            }
+        });
+        tvMenu.setSection(bottomNavigationView.getSelectedItemId());
+    }
+
+    /** Dietro alle caselle del menu: foto e copertine dell'artista in ascolto, o album a caso se non suona nulla. */
+    public void setTvMenuArtist(@NonNull String artistId, String songCoverId) {
+        if (tvMenu == null || artistId.equals(tvMenuArtist)) return;
+        tvMenuArtist = artistId;
+        if (songCoverId != null) tvMenu.setCovers(java.util.Collections.singletonList(songCoverId));
+
+        if (artistId.isEmpty()) {
+            new AlbumRepository().getAlbums("random", 9, null, null).observe(this, albums -> showTvMenuCovers(artistId, null, null, albums));
+        } else {
+            new ArtistRepository().getArtist(artistId).observe(this, artist -> {
+                if (artist instanceof ArtistWithAlbumsID3) {
+                    showTvMenuCovers(artistId, artist.getCoverArtId(), songCoverId, ((ArtistWithAlbumsID3) artist).getAlbums());
+                }
+            });
+        }
+    }
+
+    private void showTvMenuCovers(String artistId, String artistCoverId, String songCoverId, java.util.List<AlbumID3> albums) {
+        // Nel frattempo può essere partito un altro artista
+        if (!artistId.equals(tvMenuArtist)) return;
+        java.util.LinkedHashSet<String> covers = new java.util.LinkedHashSet<>();
+        covers.add(artistCoverId);
+        if (albums != null) for (AlbumID3 album : albums) covers.add(album.getCoverArtId());
+        // La copertina del brano è di solito quella di un album, ma con un altro id: si vedrebbe doppia
+        if (albums == null || albums.isEmpty()) covers.add(songCoverId);
+        covers.remove(null);
+        tvMenu.setCovers(new java.util.ArrayList<>(covers));
+    }
+
+    public void openTvSettings() {
+        tvMenu.close();
+        navController.navigate(R.id.settingsFragment);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        if (tvContent != null) {
+            tvContent.onKey(event);
+            // Dalla barra del brano in corso sinistra apre il menu, come dalle pagine
+            PlayerBottomSheetFragment player = (PlayerBottomSheetFragment) fragmentManager.findFragmentByTag("PlayerBottomSheet");
+            if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_LEFT && event.getAction() == android.view.KeyEvent.ACTION_DOWN
+                    && event.getRepeatCount() == 0 && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_COLLAPSED
+                    && player != null && player.getView() != null && player.getPlayerHeader().isFocused()) {
+                tvMenu.openAndFocus();
+                return true;
+            }
+            View bar = findViewById(R.id.player_header_layout);
+            if (event.getAction() == android.view.KeyEvent.ACTION_DOWN && event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_UP
+                    && bar != null && bar.hasFocus() && !isBottomSheetExpanded() && tvContent.enterFromPlayerBar(bar.findFocus())) return true;
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     // Trascinamento orizzontale sulla barra in basso: muove Home / Libreria / Download
@@ -374,6 +537,7 @@ public class MainActivity extends BaseActivity {
 
     /** La pagina è cambiata col dito: aggiorna la voce evidenziata in basso. */
     public void setBottomNavigationSelected(int menuId) {
+        if (tvMenu != null) tvMenu.setSection(menuId);
         if (bottomNavigationView.getSelectedItemId() == menuId) return;
         selectingFromPager = true;
         bottomNavigationView.setSelectedItemId(menuId);
@@ -381,6 +545,8 @@ public class MainActivity extends BaseActivity {
     }
 
     public void setBottomNavigationBarVisibility(boolean visibility) {
+        // Su TV al suo posto c'è il menu a scomparsa
+        if (tvMenu != null) return;
         if (visibility) {
             bottomNavigationView.setVisibility(View.VISIBLE);
         } else {
@@ -422,7 +588,7 @@ public class MainActivity extends BaseActivity {
     }
 
     private void goToHome() {
-        bottomNavigationView.setVisibility(View.VISIBLE);
+        setBottomNavigationBarVisibility(true);
 
         if (Objects.requireNonNull(navController.getCurrentDestination()).getId() == R.id.landingFragment) {
             navController.navigate(R.id.action_landingFragment_to_homeFragment);

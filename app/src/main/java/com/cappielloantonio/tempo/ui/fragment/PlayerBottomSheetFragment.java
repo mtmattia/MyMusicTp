@@ -32,6 +32,7 @@ import com.cappielloantonio.tempo.service.auto.AutoLyrics;
 import com.cappielloantonio.tempo.subsonic.models.PlayQueue;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.fragment.pager.PlayerControllerVerticalPager;
+import com.cappielloantonio.tempo.ui.tv.TvUtil;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -66,6 +67,19 @@ public class PlayerBottomSheetFragment extends Fragment {
         initViewPager();
         setHeaderBookmarksButton();
 
+        if (TvUtil.isTv(requireContext())) {
+            // Barra sottile solo informativa: col telecomando non deve prendere il focus
+            bind.playerHeaderLayout.playerHeaderSeekBar.setFocusable(false);
+            // I pulsanti stanno dentro la barra: da soli non sarebbero raggiungibili
+            bind.playerHeaderLayout.getRoot().setNextFocusRightId(R.id.player_header_button);
+            bind.playerHeaderLayout.playerHeaderButton.setNextFocusLeftId(R.id.player_header_layout);
+            // Ultimo pulsante: a destra non c'è altro, altrimenti salta a un elemento della pagina
+            bind.playerHeaderLayout.playerHeaderNextMediaButton.setNextFocusRightId(R.id.player_header_next_media_button);
+            // Da chiuso il player intero è trasparente ma presente: si apre dalla barra
+            if (!((MainActivity) requireActivity()).isBottomSheetExpanded())
+                bind.playerBodyLayout.getRoot().setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        }
+
         return view;
     }
 
@@ -79,6 +93,8 @@ public class PlayerBottomSheetFragment extends Fragment {
 
     @Override
     public void onStop() {
+        // Altrimenti continua ogni secondo e tiene in memoria la schermata chiusa
+        if (progressBarHandler != null) progressBarHandler.removeCallbacks(progressBarRunnable);
         releaseMediaBrowser();
         super.onStop();
     }
@@ -177,6 +193,9 @@ public class PlayerBottomSheetFragment extends Fragment {
                     .build()
                     .into(bind.playerHeaderLayout.playerHeaderMediaCoverImage);
 
+            String artistId = mediaMetadata.extras.getString("artistId");
+            if (artistId != null) ((MainActivity) requireActivity()).setTvMenuArtist(artistId, mediaMetadata.extras.getString("coverArtId"));
+
             CoverPaletteUtil.applyAppTheme(this, mediaMetadata.extras.getString("coverArtId"),
                     bind.playerBodyLayout.playerBodyBottomSheetViewPager);
 
@@ -272,8 +291,34 @@ public class PlayerBottomSheetFragment extends Fragment {
         }
     }
 
+    public boolean isQueuePageVisible() {
+        return bind != null && bind.playerBodyLayout.playerBodyBottomSheetViewPager.getCurrentItem() == 1;
+    }
+
+    public void goToPlayerPage() {
+        if (bind == null) return;
+        bind.playerBodyLayout.playerBodyBottomSheetViewPager.setCurrentItem(0, true);
+        focusTvPage(() -> {
+            View playPause = getPlayerBody().findViewById(R.id.exo_play_pause);
+            if (playPause != null) playPause.requestFocus();
+        });
+    }
+
     public void goToQueuePage() {
         bind.playerBodyLayout.playerBodyBottomSheetViewPager.setCurrentItem(1, true);
+        focusTvPage(() -> {
+            for (Fragment fragment : getChildFragmentManager().getFragments())
+                if (fragment instanceof PlayerQueueFragment) ((PlayerQueueFragment) fragment).focusCurrentSong();
+        });
+    }
+
+    /** Col telecomando ViewPager2 perde il focus al cambio pagina: lo riporta su un elemento utile. */
+    private void focusTvPage(Runnable focus) {
+        if (!TvUtil.isTv(requireContext())) return;
+        int page = bind.playerBodyLayout.playerBodyBottomSheetViewPager.getCurrentItem();
+        bind.getRoot().postDelayed(() -> {
+            if (bind != null && bind.playerBodyLayout.playerBodyBottomSheetViewPager.getCurrentItem() == page) focus.run();
+        }, 450);
     }
 
     public void setPlayerControllerVerticalPagerDraggableState(Boolean isDraggable) {
@@ -290,11 +335,8 @@ public class PlayerBottomSheetFragment extends Fragment {
     }
 
     private void runProgressBarHandler(boolean isPlaying) {
-        if (isPlaying) {
-            progressBarHandler.postDelayed(progressBarRunnable, 1000);
-        } else {
-            progressBarHandler.removeCallbacks(progressBarRunnable);
-        }
+        progressBarHandler.removeCallbacks(progressBarRunnable);
+        if (isPlaying) progressBarHandler.postDelayed(progressBarRunnable, 1000);
     }
 
     private void setHeaderBookmarksButton() {

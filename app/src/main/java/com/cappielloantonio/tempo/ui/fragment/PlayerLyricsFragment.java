@@ -34,6 +34,7 @@ import com.cappielloantonio.tempo.subsonic.models.StructuredLyrics;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.OpenSubsonicExtensionsUtil;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
+import com.cappielloantonio.tempo.ui.tv.TvPage;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.List;
@@ -59,7 +60,7 @@ public class PlayerLyricsFragment extends Fragment {
 
         initOverlay();
 
-        return view;
+        return TvPage.wrap(view);
     }
 
     @Override

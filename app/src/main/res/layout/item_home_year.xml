@@ -4,13 +4,13 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:paddingEnd="12dp"
-    android:paddingBottom="8dp">
+    android:layout_marginEnd="12dp"
+    android:layout_marginBottom="8dp">
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/card_view"
-        android:layout_width="172dp"
-        android:layout_height="108dp"
+        android:layout_width="@dimen/year_tile_width"
+        android:layout_height="@dimen/year_tile_height"
         app:cardBackgroundColor="?attr/colorSurfaceContainerHighest"
         app:cardCornerRadius="16dp"
         app:cardElevation="0dp"

@@ -155,6 +155,8 @@ public class MainPagerFragment extends Fragment {
         }
         float shift = position >= PAGE_DOWNLOAD ? width : position == PAGE_LIBRARY ? offset * width : 0f;
         bar.setTranslationX(-shift);
+        // Fuori schermo il telecomando non deve poterla selezionare
+        bar.setFocusable(shift == 0f);
     }
 
     // ---- Trascinamento dalla barra in basso: le pagine seguono il dito ----

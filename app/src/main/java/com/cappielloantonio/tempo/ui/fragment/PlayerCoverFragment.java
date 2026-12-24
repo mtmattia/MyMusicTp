@@ -32,6 +32,7 @@ import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
+import com.cappielloantonio.tempo.ui.tv.TvPage;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
@@ -54,7 +55,7 @@ public class PlayerCoverFragment extends Fragment {
         initOverlay();
         initInnerButton();
 
-        return view;
+        return TvPage.wrap(view);
     }
 
     @Override

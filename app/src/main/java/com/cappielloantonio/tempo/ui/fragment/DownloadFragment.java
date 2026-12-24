@@ -31,6 +31,7 @@ import com.cappielloantonio.tempo.ui.adapter.DownloadHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.DownloadViewModel;
+import com.cappielloantonio.tempo.ui.tv.TvPage;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -61,7 +62,7 @@ public class DownloadFragment extends Fragment implements ClickCallback {
         View view = bind.getRoot();
         downloadViewModel = new ViewModelProvider(requireActivity()).get(DownloadViewModel.class);
 
-        return view;
+        return TvPage.wrap(view);
     }
 
     @Override

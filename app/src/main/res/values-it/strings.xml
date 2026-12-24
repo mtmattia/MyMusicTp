@@ -3,6 +3,13 @@
 	<string name="activity_battery_optimizations_summary">Per favore, disabilita le ottimizzazioni della batteria per la riproduzione multimediale quando lo schermo è spento.</string>
 	<string name="activity_battery_optimizations_title">Ottimizzazioni della Batteria</string>
 	<string name="activity_info_offline_mode">Modalità offline</string>
+	<string name="tv_player_lyrics">Mostra o nascondi il testo</string>
+	<string name="tv_player_queue">Apri la coda</string>
+	<string name="tv_menu_keep_screen_on">Schermo sempre acceso</string>
+	<string name="tv_menu_all_settings">Tutte le impostazioni</string>
+	<string name="tv_menu_scan_running">Scansione in corso: %1$d brani</string>
+	<string name="tv_menu_scan_done">Scansione finita: %1$d brani</string>
+	<string name="activity_not_available">Nessuna app su questo dispositivo può aprirlo</string>
 	<string name="activity_info_server_unreachable_downloads">Server irraggiungibile: ecco la musica scaricata</string>
 	<string name="album_bottom_sheet_add_to_queue">Aggiungi alla coda</string>
 	<string name="album_bottom_sheet_download_all">Scarica tutto</string>

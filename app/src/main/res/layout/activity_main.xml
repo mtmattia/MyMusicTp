@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
@@ -43,7 +44,8 @@
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
             android:visibility="gone"
-            app:menu="@menu/bottom_nav_menu" />
+            app:menu="@menu/bottom_nav_menu"
+            tools:viewBindingType="com.google.android.material.navigation.NavigationBarView" />
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 

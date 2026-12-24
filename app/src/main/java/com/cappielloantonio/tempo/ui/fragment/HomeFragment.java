@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.media3.common.util.UnstableApi;
@@ -15,6 +16,8 @@ import com.cappielloantonio.tempo.databinding.FragmentHomeBinding;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.fragment.pager.HomePager;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.ui.tv.TvPage;
+import com.cappielloantonio.tempo.ui.tv.TvUtil;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.tabs.TabLayout;
@@ -38,7 +41,7 @@ public class HomeFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         activity = (MainActivity) getActivity();
         bind = FragmentHomeBinding.inflate(inflater, container, false);
-        return bind.getRoot();
+        return TvPage.wrap(bind.getRoot());
     }
 
     @Override
@@ -70,7 +73,8 @@ public class HomeFragment extends Fragment {
         activity.setSupportActionBar(materialToolbar);
         Objects.requireNonNull(materialToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
 
-        tabLayout = new TabLayout(requireContext());
+        boolean tv = TvUtil.isTv(requireContext());
+        tabLayout = new TabLayout(tv ? new ContextThemeWrapper(requireContext(), R.style.ThemeOverlay_Tempo_TvTabs) : requireContext());
         tabLayout.setTabGravity(TabLayout.GRAVITY_FILL);
         tabLayout.setTabMode(TabLayout.MODE_FIXED);
         tabLayout.setBackgroundColor(android.graphics.Color.TRANSPARENT);
@@ -81,19 +85,24 @@ public class HomeFragment extends Fragment {
         searchBar.setVisibility(View.INVISIBLE);
         appBarLayout.addView(searchBar);
 
-        appBarLayout.addView(tabLayout);
+        if (tv) {
+            int height = Math.round(104 * getResources().getDisplayMetrics().density);
+            appBarLayout.addView(tabLayout, new AppBarLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height));
+        } else {
+            appBarLayout.addView(tabLayout);
+        }
     }
 
     private void initHomePager() {
         HomePager pager = new HomePager(this);
 
-        pager.addFragment(new HomeTabMusicFragment(), "Music", R.drawable.ic_home);
+        pager.addFragment(new HomeTabMusicFragment(), "Music", R.drawable.ic_tab_music);
 
         if (Preferences.isPodcastSectionVisible())
-            pager.addFragment(new HomeTabPodcastFragment(), "Podcast", R.drawable.ic_graphic_eq);
+            pager.addFragment(new HomeTabPodcastFragment(), "Podcast", R.drawable.ic_tab_podcast);
 
         if (Preferences.isRadioSectionVisible())
-            pager.addFragment(new HomeTabRadioFragment(), "Radio", R.drawable.ic_play_for_work);
+            pager.addFragment(new HomeTabRadioFragment(), "Radio", R.drawable.ic_tab_radio);
 
         bind.homeViewPager.setAdapter(pager);
         bind.homeViewPager.setOffscreenPageLimit(3);
@@ -102,7 +111,7 @@ public class HomeFragment extends Fragment {
         new TabLayoutMediator(tabLayout, bind.homeViewPager,
                 (tab, position) -> {
                     tab.setText(pager.getPageTitle(position));
-                    // tab.setIcon(pager.getPageIcon(position));
+                    if (TvUtil.isTv(requireContext())) tab.setIcon(pager.getPageIcon(position));
                 }
         ).attach();
 

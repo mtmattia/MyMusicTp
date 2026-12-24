@@ -43,6 +43,7 @@ import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
+import com.cappielloantonio.tempo.ui.tv.TvPage;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.elevation.SurfaceColors;
@@ -98,7 +99,7 @@ public class PlayerControllerFragment extends Fragment {
         initMediaLabelButton();
         initArtistLabelButton();
 
-        return view;
+        return TvPage.wrap(view);
     }
 
     @Override
@@ -151,6 +152,11 @@ public class PlayerControllerFragment extends Fragment {
 
     private void initQuickActionView() {
         playerQuickActionView.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+
+        // Solo nel layout per TV, dove non si può scorrere dalla copertina al testo
+        View lyricsButton = bind.getRoot().findViewById(R.id.player_tv_lyrics_button);
+        if (lyricsButton != null) lyricsButton.setOnClickListener(view ->
+                playerMediaCoverViewPager.setCurrentItem(playerMediaCoverViewPager.getCurrentItem() == 0 ? 1 : 0, true));
 
         playerOpenQueueButton.setOnClickListener(view -> {
             PlayerBottomSheetFragment playerBottomSheetFragment = (PlayerBottomSheetFragment) requireActivity().getSupportFragmentManager().findFragmentByTag("PlayerBottomSheet");

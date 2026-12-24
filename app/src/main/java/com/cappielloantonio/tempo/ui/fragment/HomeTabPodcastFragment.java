@@ -34,6 +34,7 @@ import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.PodcastViewModel;
+import com.cappielloantonio.tempo.ui.tv.TvPage;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.Objects;
@@ -61,7 +62,7 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
         View view = bind.getRoot();
         podcastViewModel = new ViewModelProvider(requireActivity()).get(PodcastViewModel.class);
 
-        return view;
+        return TvPage.wrap(view);
     }
 
     @Override

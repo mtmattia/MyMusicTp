@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scura dove sta il nome, così resta leggibile su qualsiasi copertina -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="0"
+        android:centerColor="#B0000000"
+        android:centerX="0.45"
+        android:endColor="#30000000"
+        android:startColor="#E0000000" />
+</shape>

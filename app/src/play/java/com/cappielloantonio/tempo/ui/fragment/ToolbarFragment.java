@@ -21,6 +21,7 @@ import androidx.media3.common.util.UnstableApi;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentToolbarBinding;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.tv.TvUtil;
 import com.google.android.gms.cast.framework.CastButtonFactory;
 import com.google.android.gms.cast.framework.CastContext;
 
@@ -46,6 +47,7 @@ public class ToolbarFragment extends Fragment implements MenuProvider {
         inflater.inflate(R.menu.main_page_menu, menu);
         // CastContext ora si inizializza in modo asincrono: colleghiamo il pulsante quando è pronto.
         Context context = requireContext();
+        if (TvUtil.isTv(context)) return;
         try {
             CastContext.getSharedInstance(context, ContextCompat.getMainExecutor(context))
                     .addOnSuccessListener(castContext -> {

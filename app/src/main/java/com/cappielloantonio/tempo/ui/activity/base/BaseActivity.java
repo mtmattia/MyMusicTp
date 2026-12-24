@@ -1,12 +1,15 @@
 package com.cappielloantonio.tempo.ui.activity.base;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.view.WindowManager;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -17,9 +20,11 @@ import androidx.media3.exoplayer.offline.DownloadService;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionToken;
 
+import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.service.DownloaderService;
 import com.cappielloantonio.tempo.service.MediaService;
 import com.cappielloantonio.tempo.ui.dialog.BatteryOptimizationDialog;
+import com.cappielloantonio.tempo.ui.tv.TvUtil;
 import com.cappielloantonio.tempo.util.Flavors;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.google.android.material.elevation.SurfaceColors;
@@ -34,10 +39,13 @@ public class BaseActivity extends AppCompatActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        Flavors.initializeCastContext(this);
         initializeDownloader();
-        checkBatteryOptimization();
-        checkPermission();
+        // Su TV niente Chromecast, notifiche né schermata della batteria
+        if (!TvUtil.isTv(this)) {
+            Flavors.initializeCastContext(this);
+            checkBatteryOptimization();
+            checkPermission();
+        }
         checkAlwaysOnDisplay();
     }
 
@@ -52,6 +60,16 @@ public class BaseActivity extends AppCompatActivity {
     protected void onStop() {
         releaseBrowser();
         super.onStop();
+    }
+
+    @Override
+    public void startActivity(Intent intent, @Nullable Bundle options) {
+        try {
+            super.startActivity(intent, options);
+        } catch (ActivityNotFoundException e) {
+            // Tipico delle TV: manca il browser o una schermata delle impostazioni
+            Toast.makeText(this, R.string.activity_not_available, Toast.LENGTH_LONG).show();
+        }
     }
 
     private void checkBatteryOptimization() {

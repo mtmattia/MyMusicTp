@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Impostazioni principali nel menu della TV: stesse chiavi di global_preferences -->
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+    <SwitchPreferenceCompat
+        app:defaultValue="true"
+        app:iconSpaceReserved="false"
+        app:key="continuous_play"
+        app:title="@string/settings_continuous_play_title" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="false"
+        app:key="always_on_display"
+        app:title="@string/tv_menu_keep_screen_on" />
+
+    <Preference
+        app:iconSpaceReserved="false"
+        app:key="scan_library"
+        app:title="@string/settings_scan_title" />
+
+    <Preference
+        app:iconSpaceReserved="false"
+        app:key="tv_all_settings"
+        app:title="@string/tv_menu_all_settings" />
+</PreferenceScreen>
