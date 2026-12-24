@@ -338,6 +338,9 @@
 	<string name="settings_title_general">Generale</string>
 	<string name="settings_title_rating">Valutazione</string>
 	<string name="settings_title_replay_gain">Guadagno di riproduzione</string>
+	<string name="settings_title_volume">Volume</string>
+	<string name="settings_uniform_volume_title">Stesso volume per tutti i brani</string>
+	<string name="settings_uniform_volume_summary">Abbassa i brani troppo alti e alza quelli troppo bassi, così tra una canzone e l\'altra non serve toccare il volume. Se attivo, sostituisce il guadagno di riproduzione.</string>
 	<string name="settings_title_scrobble">Scrobble</string>
 	<string name="settings_title_skip_min_star_rating">Ignora brani in base alla valutazione</string>
 	<string name="settings_title_skip_min_star_rating_dialog">Brani con una valutazione di:</string>
